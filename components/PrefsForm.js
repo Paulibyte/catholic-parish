@@ -1,0 +1,105 @@
+'use client';
+import { useState } from 'react';
+import { api } from './api';
+
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const EXTRAS = [['opening', 'Opening versicles (Thou, O Lord, wilt open my lips)'], ['memorare', 'The Memorare at the end'], ['st-michael', 'Prayer to St Michael at the end']];
+const SUGGESTED = [
+  { prayer_key: 'angelus', label: 'Morning Angelus', time: '06:00' },
+  { prayer_key: 'angelus', label: 'Noon Angelus', time: '12:00' },
+  { prayer_key: 'divine-mercy-chaplet', label: 'Hour of Mercy', time: '15:00' },
+  { prayer_key: 'angelus', label: 'Evening Angelus', time: '18:00' },
+  { prayer_key: 'rosary', label: 'Evening Rosary', time: '20:00' },
+];
+
+export default function PrefsForm({ initial, voices, ttsOn, defaultVoice, prayers, hasSong }) {
+  const [p, setP] = useState(initial);
+  const [msg, setMsg] = useState('');
+  const [previewing, setPreviewing] = useState(false);
+
+  async function save(patch) {
+    setP((cur) => ({ ...cur, ...patch }));
+    try { const r = await api('/api/me/prefs', { method: 'PUT', body: patch }); setP(r); setMsg('Saved'); setTimeout(() => setMsg(''), 1500); }
+    catch (e) { setMsg(e.message); }
+  }
+
+  const voice = p.voice || (ttsOn ? defaultVoice : 'device');
+  function preview() {
+    const text = 'Hail Mary, full of grace, the Lord is with thee.';
+    setPreviewing(true);
+    if (voice === 'device' || !ttsOn) {
+      const u = new SpeechSynthesisUtterance(text); u.rate = p.rate; u.onend = () => setPreviewing(false);
+      window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
+    } else {
+      const a = new Audio(`/api/tts?v=${encodeURIComponent(voice)}&r=${p.rate}&t=${encodeURIComponent(text)}`);
+      a.onended = a.onerror = () => setPreviewing(false); a.play().catch(() => setPreviewing(false));
+    }
+  }
+
+  const reminders = p.reminders || [];
+  const setReminders = (list) => save({ reminders: list });
+  const add = (r) => setReminders([...reminders, { id: Math.random().toString(36).slice(2, 10), days: [0, 1, 2, 3, 4, 5, 6], enabled: true, ...r }]);
+  const upd = (id, patch) => setReminders(reminders.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  const options = [{ key: 'rosary', title: 'Holy Rosary (today’s mysteries)' }, ...prayers];
+
+  return (
+    <>
+      <div className="card">
+        <h3>Listening</h3>
+        <label>Voice</label>
+        <select value={voice} onChange={(e) => save({ voice: e.target.value })}>
+          {ttsOn && voices.map((v) => <option key={v.id} value={v.id}>{v.label} &mdash; {v.desc}</option>)}
+          <option value="device">Phone&rsquo;s own voice (works offline)</option>
+        </select>
+        {!ttsOn && <p className="small muted" style={{ marginTop: 6 }}>Natural voices will appear here once the parish server switches them on.</p>}
+        <label>Speed: {p.rate}&times;</label>
+        <input type="range" min="0.6" max="1.5" step="0.05" value={p.rate} onChange={(e) => setP({ ...p, rate: Number(e.target.value) })} onPointerUp={(e) => save({ rate: Number(e.target.value) })} onKeyUp={(e) => save({ rate: Number(e.target.value) })} />
+        <button className="btn ghost sm" onClick={preview} disabled={previewing} style={{ marginTop: 8 }}>{previewing ? 'Playing…' : '▶ Preview voice'}</button>
+        {hasSong && <label className="check"><input type="checkbox" checked={p.play_song} onChange={(e) => save({ play_song: e.target.checked })} /> Play the parish song before prayers</label>}
+        <label>Text size</label>
+        <div className="chips">{[['sm', 'Small'], ['md', 'Normal'], ['lg', 'Large'], ['xl', 'Extra large']].map(([k, l]) => (
+          <button key={k} className={`chip ${p.text_size === k ? 'on' : ''}`} onClick={() => save({ text_size: k })}>{l}</button>
+        ))}</div>
+      </div>
+
+      <div className="card">
+        <h3>My Rosary</h3>
+        {EXTRAS.map(([k, l]) => (
+          <label key={k} className="check"><input type="checkbox" checked={p.rosary_extras.includes(k)}
+            onChange={(e) => save({ rosary_extras: e.target.checked ? [...p.rosary_extras, k] : p.rosary_extras.filter((x) => x !== k) })} /> {l}</label>
+        ))}
+      </div>
+
+      <div className="card">
+        <h3>Prayer reminders</h3>
+        <p className="small muted">The Android app rings these at the set times, with the parish song if one is set.</p>
+        {reminders.map((r) => (
+          <div key={r.id} style={{ borderTop: '1px solid var(--line)', padding: '10px 0' }}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <input type="time" value={r.time} style={{ width: 120 }} onChange={(e) => upd(r.id, { time: e.target.value })} />
+              <select value={r.prayer_key} onChange={(e) => upd(r.id, { prayer_key: e.target.value, label: options.find((o) => o.key === e.target.value)?.title })}>
+                {options.map((o) => <option key={o.key} value={o.key}>{o.title}</option>)}
+              </select>
+              <input type="checkbox" checked={r.enabled} onChange={(e) => upd(r.id, { enabled: e.target.checked })} aria-label="On" />
+            </div>
+            <div className="chips" style={{ marginTop: 8 }}>
+              {DAYS.map((d, i) => (
+                <button key={d} className={`chip ${r.days.includes(i) ? 'on' : ''}`}
+                  onClick={() => upd(r.id, { days: r.days.includes(i) ? r.days.filter((x) => x !== i) : [...r.days, i].sort() })}>{d}</button>
+              ))}
+              <button className="chip" onClick={() => setReminders(reminders.filter((x) => x.id !== r.id))}>Remove</button>
+            </div>
+          </div>
+        ))}
+        <div className="section-label">Quick add</div>
+        <div className="chips">
+          {SUGGESTED.filter((s) => !reminders.some((r) => r.time === s.time)).map((s) => (
+            <button key={s.time} className="chip" onClick={() => add(s)}>+ {s.label} ({s.time})</button>
+          ))}
+          <button className="chip" onClick={() => add({ prayer_key: 'angelus', label: 'The Angelus', time: '07:00' })}>+ Custom</button>
+        </div>
+      </div>
+      {msg && <div className="okmsg" style={{ position: 'fixed', top: 60, right: 16, background: '#fff', padding: '6px 12px', borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,.15)' }}>{msg}</div>}
+    </>
+  );
+}

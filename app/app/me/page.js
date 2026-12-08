@@ -1,0 +1,32 @@
+import { getCurrent, ROLE_LABELS } from '@/lib/auth';
+import { q } from '@/lib/db';
+import { getPrefs } from '@/lib/prefs';
+import { listPrayers } from '@/lib/prayers';
+import { VOICES, ttsEnabled } from '@/lib/voices';
+import PrefsForm from '@/components/PrefsForm';
+import LogoutButton from '@/components/LogoutButton';
+import SwitchParish from '@/components/SwitchParish';
+
+export const dynamic = 'force-dynamic';
+
+export default async function Me() {
+  const ctx = await getCurrent();
+  const [prefs, prayers, parishes] = await Promise.all([
+    getPrefs(ctx.user.id),
+    listPrayers(ctx.parish.id),
+    q(`SELECT p.id, p.name FROM memberships m JOIN parishes p ON p.id = m.parish_id WHERE m.user_id = $1 AND p.active ORDER BY p.name`, [ctx.user.id]),
+  ]);
+  return (
+    <div className="page">
+      <div className="card">
+        <h2 style={{ marginBottom: 2 }}>{ctx.user.name}</h2>
+        <div className="muted small">{[ctx.user.phone, ctx.user.email].filter(Boolean).join(' · ')}</div>
+        <div className="small" style={{ marginTop: 6 }}><span className="badge">{ROLE_LABELS[ctx.role]}</span> {ctx.parish.name}</div>
+      </div>
+      <PrefsForm initial={prefs} voices={VOICES} ttsOn={ttsEnabled()} defaultVoice={ctx.parish.default_voice}
+        prayers={prayers.map((p) => ({ key: p.key, title: p.title }))} hasSong={Boolean(ctx.parish.prayer_song_path)} />
+      {parishes.length > 1 && <SwitchParish parishes={parishes} current={ctx.parish.id} />}
+      <div style={{ marginTop: 20 }}><LogoutButton className="btn danger block" /></div>
+    </div>
+  );
+}

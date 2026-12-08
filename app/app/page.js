@@ -1,0 +1,55 @@
+import Link from 'next/link';
+import { getCurrent } from '@/lib/auth';
+import { getPrefs } from '@/lib/prefs';
+import { listPrayers } from '@/lib/prayers';
+import { greeting, isEasterSeason, todaysMysteryKey } from '@/lib/liturgy';
+import { MYSTERIES } from '@/lib/content/prayers.js';
+
+export const dynamic = 'force-dynamic';
+
+const COMING = [
+  ['\u{1F4F0}', 'News & Announcements'], ['\u{1F56F}', 'Book a Mass'], ['\u{1F4B3}', 'Tithe & AMC'],
+  ['\u{1F4AC}', 'Chat with Priest'], ['\u{1F6CD}', 'Parish Shop'], ['\u{1F3DB}', 'Book the Hall'],
+  ['\u{1F3D7}', 'Projects & Donations'], ['\u{1F4D6}', 'Daily Readings'],
+];
+
+export default async function AppHome() {
+  const { user, parish } = await getCurrent();
+  const [prefs, all] = await Promise.all([getPrefs(user.id), listPrayers(parish.id)]);
+  const marian = isEasterSeason() ? 'regina-caeli' : 'angelus';
+  const mk = todaysMysteryKey();
+  const favs = all.filter((p) => prefs.favourites.includes(p.key));
+  const title = (k) => all.find((p) => p.key === k)?.title || k;
+
+  return (
+    <div className="page">
+      <div className="card hero">
+        <div className="muted small">{greeting()},</div>
+        <h1 style={{ marginBottom: 4 }}>{user.name.split(' ')[0]}</h1>
+        <div className="muted small">Today we pray the {MYSTERIES[mk].label}.</div>
+        <div className="row-actions">
+          <Link className="btn gold" href="/app/rosary/today">Pray the Rosary</Link>
+          <Link className="btn ghost" style={{ color: '#fff', borderColor: 'rgba(255,255,255,.4)' }} href={`/app/prayers/${marian}`}>{title(marian)}</Link>
+        </div>
+      </div>
+
+      <div className="section-label">Pray now</div>
+      <div className="list">
+        <Link href={`/app/prayers/${marian}`}><span>{'\u{1F514}'}</span><div className="grow"><b>{title(marian)}</b><div className="muted small">6 am &middot; 12 noon &middot; 6 pm</div></div><span className="chev">&rsaquo;</span></Link>
+        <Link href="/app/prayers/divine-mercy-chaplet"><span>{'❤'}</span><div className="grow"><b>Divine Mercy Chaplet</b><div className="muted small">3 pm, the Hour of Mercy</div></div><span className="chev">&rsaquo;</span></Link>
+        <Link href="/app/prayers/before-communion"><span>{'✝'}</span><div className="grow"><b>Before &amp; after Holy Communion</b></div><span className="chev">&rsaquo;</span></Link>
+        <Link href="/app/prayers/confession-guide"><span>{'\u{1F54A}'}</span><div className="grow"><b>Prepare for Confession</b></div><span className="chev">&rsaquo;</span></Link>
+      </div>
+
+      {favs.length > 0 && <>
+        <div className="section-label">My favourites</div>
+        <div className="list">{favs.map((p) => <Link key={p.key} href={`/app/prayers/${p.key}`}><div className="grow">{p.title}</div><span className="chev">&rsaquo;</span></Link>)}</div>
+      </>}
+
+      <div className="section-label">Parish services</div>
+      <div className="grid2">
+        {COMING.map(([i, n]) => <div key={n} className="tile soon"><div className="i">{i}</div><div className="n">{n}</div><span className="badge gray">Coming soon</span></div>)}
+      </div>
+    </div>
+  );
+}

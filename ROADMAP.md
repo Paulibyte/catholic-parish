@@ -1,0 +1,21 @@
+# Parish Connect — Build Roadmap
+
+One platform, many parishes. Holy Trinity Catholic Parish, Awaka (Owerri) is the first parish.
+Stack: Next.js + self-hosted Postgres on your VPS. Parishioners use an Android app (Capacitor wrapper); admins use the web.
+
+| Stage | What it delivers | Status |
+|---|---|---|
+| **1. Foundation & prayer library** | Multi-parish platform with logo, colours and details per parish. Join, sign-in and roles (Parishioner, Catechist, Priest, Parish Admin, Platform Owner). Full prayer library: Angelus, Regina Caeli (switches on automatically in Easter season), Rosary with all four mysteries and the 20-decade complete Rosary, Hail Holy Queen and the other Rosary prayers, Divine Mercy Chaplet, prayers before and after Communion, Spiritual Communion, Confession guide, Examination of Conscience, Act of Contrition, and 9 First Holy Communion catechism lessons. Listening mode with natural voices (Nigerian, Irish, British and American English), parish song before prayers, recorded human voices per prayer, bead counter, text size, favourites, Rosary options, reminder settings. Admin can edit or override any prayer and add parish prayers. | **Built** |
+| **2. Android app & prayer alarms** | Capacitor Android build. Reminders ring at the set times as alarms that play the parish song, then open the prayer. Works when the app is closed. Prayers and voice audio are saved for offline use. | Next |
+| **3. Daily spiritual life** | Daily reflections from the parish priest (text and audio). Liturgical calendar (seasons, feasts, colours). Daily Mass readings by reference, with full text once licensed. Douay-Rheims Bible built in; switch to the Good News Bible when a licence is obtained. | |
+| **4. News & announcements** | Posts with photos, pinned notices, parish bulletin PDF, push notifications. | |
+| **5. Giving** | Tithe, AMC, donations and offerings through Paystack, Flutterwave or OPay, plus bank-transfer slip upload with admin confirmation. Receipts, giving history, and finance reports for the parish. | |
+| **6. Bookings** | Mass intentions, thanksgiving Masses and prayer requests (with stipend). Church hall booking for weddings and events, with a calendar, clash checks and deposits. | |
+| **7. Chat with priest / catechist** | The priest sets the topics (e.g. Marriage Counselling, Baptism, Confirmation, Spiritual Direction). Members start a conversation under a topic and it goes to the assigned priest or catechist. | |
+| **8. Parish shop** | Bibles, rosaries, scapulars, missals and other sacramentals. Stock, orders, payment and pickup. | |
+| **9. Projects & programmes** | Parish projects with target, progress bar, photos and donations; programme calendar. | |
+| **10. Production hardening** | Password reset, rate limiting, audit log, daily backups, analytics dashboard. | |
+
+## Licensing notes
+- The traditional prayer texts used here are public domain. Meditations, guides and catechism lessons were written for this app.
+- The **Good News Bible** and the **Lectionary/Missal readings** are copyrighted. Before publishing their full text, get permission from the Bible Society of Nigeria (GNB) and the CBCN liturgy office or the publisher of the lectionary edition used in Nigeria.

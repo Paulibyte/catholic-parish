@@ -1,0 +1,34 @@
+import { redirect } from 'next/navigation';
+import { getCurrent, STAFF_ROLES } from '@/lib/auth';
+import TopBar from '@/components/TopBar';
+import BottomNav from '@/components/BottomNav';
+import { brandStyle } from '@/components/brand';
+import LogoutButton from '@/components/LogoutButton';
+
+export const dynamic = 'force-dynamic';
+
+export default async function AppLayout({ children }) {
+  const ctx = await getCurrent();
+  if (!ctx) redirect('/login');
+  if (!ctx.parish) redirect(ctx.user.is_super_admin ? '/super' : '/');
+  if (ctx.status !== 'active') {
+    return (
+      <main className="center-screen" style={brandStyle(ctx.parish)}>
+        <div className="auth card" style={{ textAlign: 'center' }}>
+          <h2>{ctx.status === 'pending' ? 'Awaiting approval' : 'Membership on hold'}</h2>
+          <p className="muted">{ctx.status === 'pending'
+            ? `Thank you for joining ${ctx.parish.name}. The parish office will approve your membership shortly.`
+            : 'Please contact the parish office.'}</p>
+          <LogoutButton />
+        </div>
+      </main>
+    );
+  }
+  return (
+    <div style={brandStyle(ctx.parish)}>
+      <TopBar parish={ctx.parish} />
+      <main className="shell">{children}</main>
+      <BottomNav staff={STAFF_ROLES.includes(ctx.role)} />
+    </div>
+  );
+}

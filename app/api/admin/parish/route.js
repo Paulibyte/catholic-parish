@@ -1,0 +1,29 @@
+import { NextResponse } from 'next/server';
+import { one } from '@/lib/db';
+import { jsonError, requireMember } from '@/lib/auth';
+import { VOICE_IDS } from '@/lib/voices';
+
+export const dynamic = 'force-dynamic';
+const HEX = /^#[0-9a-fA-F]{6}$/;
+const TEXT_FIELDS = ['name', 'diocese', 'address', 'phone', 'email', 'motto', 'prayer_song_title'];
+
+export async function PUT(req) {
+  const { ctx, error } = await requireMember({ roles: ['admin'] });
+  if (error) return error;
+  const b = await req.json().catch(() => ({}));
+  const sets = [], vals = [];
+  const set = (col, v) => { vals.push(v); sets.push(`${col} = $${vals.length}`); };
+
+  for (const f of TEXT_FIELDS) if (f in b) set(f, String(b[f] ?? '').trim().slice(0, 300) || null);
+  if ('name' in b && !String(b.name || '').trim()) return jsonError('Parish name is required.');
+  for (const f of ['primary_color', 'accent_color']) if (f in b) { if (!HEX.test(b[f])) return jsonError('Colours must look like #6b1d2a.'); set(f, b[f]); }
+  if ('default_voice' in b) { if (!VOICE_IDS.has(b.default_voice)) return jsonError('Unknown voice.'); set('default_voice', b.default_voice); }
+  if ('join_requires_approval' in b) set('join_requires_approval', Boolean(b.join_requires_approval));
+  if ('logo_path' in b && b.logo_path === null) set('logo_path', null);
+  if ('prayer_song_path' in b && b.prayer_song_path === null) set('prayer_song_path', null);
+  if (!sets.length) return jsonError('Nothing to update.');
+
+  vals.push(ctx.parish.id);
+  const row = await one(`UPDATE parishes SET ${sets.join(', ')} WHERE id = $${vals.length} RETURNING *`, vals);
+  return NextResponse.json(row);
+}
