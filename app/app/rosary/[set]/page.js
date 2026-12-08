@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { getCurrent } from '@/lib/auth';
-import { prayerMap, expandBlocks } from '@/lib/prayers';
+import { prayerMap, expandBlocks, hasLatin } from '@/lib/prayers';
 import { buildRosary } from '@/lib/rosary';
 import { readerProps } from '@/lib/readerProps';
 import { todaysMysteryKey } from '@/lib/liturgy';
@@ -20,7 +20,7 @@ export default async function RosaryPage({ params }) {
   return (
     <div className="page">
       <Reader title={title} summary={set === 'complete' ? 'Joyful, Luminous, Sorrowful and Glorious Mysteries — 20 decades.' : null}
-        blocks={blocks} {...rp} />
+        blocks={blocks} latinAvailable={hasLatin(blocks)} {...rp} />
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { getCurrent, ROLE_LABELS } from '@/lib/auth';
 import { q } from '@/lib/db';
 import { getPrefs } from '@/lib/prefs';
 import { listPrayers } from '@/lib/prayers';
-import { VOICES, ttsEnabled } from '@/lib/voices';
+import { VOICES, LATIN_VOICES, ttsEnabled } from '@/lib/voices';
 import PrefsForm from '@/components/PrefsForm';
 import LogoutButton from '@/components/LogoutButton';
 import SwitchParish from '@/components/SwitchParish';
@@ -23,7 +23,7 @@ export default async function Me() {
         <div className="muted small">{[ctx.user.phone, ctx.user.email].filter(Boolean).join(' · ')}</div>
         <div className="small" style={{ marginTop: 6 }}><span className="badge">{ROLE_LABELS[ctx.role]}</span> {ctx.parish.name}</div>
       </div>
-      <PrefsForm initial={prefs} voices={VOICES} ttsOn={ttsEnabled()} defaultVoice={ctx.parish.default_voice}
+      <PrefsForm initial={prefs} voices={VOICES} latinVoices={LATIN_VOICES} ttsOn={ttsEnabled()} defaultVoice={ctx.parish.default_voice}
         prayers={prayers.map((p) => ({ key: p.key, title: p.title }))} hasSong={Boolean(ctx.parish.prayer_song_path)} />
       {parishes.length > 1 && <SwitchParish parishes={parishes} current={ctx.parish.id} />}
       <div style={{ marginTop: 20 }}><LogoutButton className="btn danger block" /></div>

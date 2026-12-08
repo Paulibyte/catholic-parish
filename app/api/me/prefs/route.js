@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { one } from '@/lib/db';
 import { getCurrent, jsonError } from '@/lib/auth';
 import { getPrefs } from '@/lib/prefs';
-import { VOICE_IDS } from '@/lib/voices';
+import { VOICE_IDS, LATIN_VOICE_IDS } from '@/lib/voices';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,6 +23,8 @@ export async function PUT(req) {
   const next = { ...cur };
 
   if ('voice' in body) next.voice = body.voice === 'device' || VOICE_IDS.has(body.voice) ? body.voice : null;
+  if ('prayer_lang' in body) next.prayer_lang = ['en', 'la', 'both'].includes(body.prayer_lang) ? body.prayer_lang : 'en';
+  if ('latin_voice' in body) next.latin_voice = body.latin_voice === 'device' || LATIN_VOICE_IDS.has(body.latin_voice) ? body.latin_voice : null;
   if ('rate' in body) next.rate = Math.min(1.5, Math.max(0.6, Number(body.rate) || 1));
   if ('text_size' in body) next.text_size = ['sm', 'md', 'lg', 'xl'].includes(body.text_size) ? body.text_size : 'md';
   if ('play_song' in body) next.play_song = Boolean(body.play_song);
@@ -44,12 +46,12 @@ export async function PUT(req) {
   }
 
   const row = await one(
-    `INSERT INTO user_prefs (user_id, voice, rate, text_size, play_song, favourites, hidden, rosary_extras, reminders, updated_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9, now())
+    `INSERT INTO user_prefs (user_id, voice, rate, text_size, play_song, favourites, hidden, rosary_extras, reminders, prayer_lang, latin_voice, updated_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11, now())
      ON CONFLICT (user_id) DO UPDATE SET voice=$2, rate=$3, text_size=$4, play_song=$5, favourites=$6, hidden=$7,
-       rosary_extras=$8, reminders=$9, updated_at=now()
+       rosary_extras=$8, reminders=$9, prayer_lang=$10, latin_voice=$11, updated_at=now()
      RETURNING *`,
-    [ctx.user.id, next.voice, next.rate, next.text_size, next.play_song, next.favourites, next.hidden, next.rosary_extras, JSON.stringify(next.reminders)]
+    [ctx.user.id, next.voice, next.rate, next.text_size, next.play_song, next.favourites, next.hidden, next.rosary_extras, JSON.stringify(next.reminders), next.prayer_lang, next.latin_voice]
   );
   return NextResponse.json({ ...row, rate: Number(row.rate) });
 }

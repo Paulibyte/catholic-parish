@@ -13,8 +13,8 @@ export default async function EditPrayer({ searchParams }) {
   for (const r of rows) if (!byKey[r.key]) byKey[r.key] = r;
   const p = searchParams.key ? byKey[searchParams.key] : null;
   const initial = p
-    ? { key: p.key, title: p.title, category: p.category, summary: p.summary || '', body: p.body, audio_path: p.audio_path, audio_url: fileUrl(p.audio_path), sort_order: p.sort_order, is_active: p.is_active, isNew: false }
-    : { key: '', title: '', category: 'parish', summary: '', body: [{ t: 'text', v: '' }], audio_path: null, sort_order: 100, is_active: true, isNew: true };
+    ? { key: p.key, title: p.title, category: p.category, summary: p.summary || '', body: p.body, body_la: p.body_la || [], audio_path: p.audio_path, audio_url: fileUrl(p.audio_path), sort_order: p.sort_order, is_active: p.is_active, isNew: false }
+    : { key: '', title: '', category: 'parish', summary: '', body: [{ t: 'text', v: '' }], body_la: [], audio_path: null, sort_order: 100, is_active: true, isNew: true };
   return (
     <PrayerEditor initial={initial}
       categories={[...CATEGORIES, { key: 'parish', label: 'Parish Prayers' }]}

@@ -12,7 +12,7 @@ const SUGGESTED = [
   { prayer_key: 'rosary', label: 'Evening Rosary', time: '20:00' },
 ];
 
-export default function PrefsForm({ initial, voices, ttsOn, defaultVoice, prayers, hasSong }) {
+export default function PrefsForm({ initial, voices, latinVoices, ttsOn, defaultVoice, prayers, hasSong }) {
   const [p, setP] = useState(initial);
   const [msg, setMsg] = useState('');
   const [previewing, setPreviewing] = useState(false);
@@ -56,6 +56,16 @@ export default function PrefsForm({ initial, voices, ttsOn, defaultVoice, prayer
         <input type="range" min="0.6" max="1.5" step="0.05" value={p.rate} onChange={(e) => setP({ ...p, rate: Number(e.target.value) })} onPointerUp={(e) => save({ rate: Number(e.target.value) })} onKeyUp={(e) => save({ rate: Number(e.target.value) })} />
         <button className="btn ghost sm" onClick={preview} disabled={previewing} style={{ marginTop: 8 }}>{previewing ? 'Playing…' : '▶ Preview voice'}</button>
         {hasSong && <label className="check"><input type="checkbox" checked={p.play_song} onChange={(e) => save({ play_song: e.target.checked })} /> Play the parish song before prayers</label>}
+        <label>Prayer language</label>
+        <div className="chips">{[['en', 'English'], ['la', 'Latin'], ['both', 'Latin + English']].map(([k, l]) => (
+          <button key={k} className={`chip ${p.prayer_lang === k ? 'on' : ''}`} onClick={() => save({ prayer_lang: k })}>{l}</button>
+        ))}</div>
+        <p className="small muted" style={{ marginTop: 4 }}>Prayers without a Latin version stay in English.</p>
+        <label>Latin voice</label>
+        <select value={p.latin_voice || (ttsOn ? latinVoices[0].id : 'device')} onChange={(e) => save({ latin_voice: e.target.value })}>
+          {ttsOn && latinVoices.map((v) => <option key={v.id} value={v.id}>{v.label} &mdash; {v.desc}</option>)}
+          <option value="device">Phone&rsquo;s own voice</option>
+        </select>
         <label>Text size</label>
         <div className="chips">{[['sm', 'Small'], ['md', 'Normal'], ['lg', 'Large'], ['xl', 'Extra large']].map(([k, l]) => (
           <button key={k} className={`chip ${p.text_size === k ? 'on' : ''}`} onClick={() => save({ text_size: k })}>{l}</button>

@@ -21,7 +21,7 @@ export default function ParishSettings({ parish, voices, ttsOn }) {
     if (!file) return;
     const form = new FormData(); form.append('kind', kind); form.append('file', file);
     if (kind === 'song') form.append('title', songTitle);
-    try { await api('/api/admin/upload', { form }); flash(kind === 'logo' ? 'Logo updated.' : 'Prayer song updated.'); setTimeout(() => location.reload(), 600); }
+    try { await api('/api/admin/upload', { form }); flash(kind === 'song' ? 'Prayer song updated.' : 'Picture updated.'); setTimeout(() => location.reload(), 600); }
     catch (e) { setErr(e.message); }
   }
   async function clear(field) { await api('/api/admin/parish', { method: 'PUT', body: { [field]: null } }); location.reload(); }
@@ -50,6 +50,14 @@ export default function ParishSettings({ parish, voices, ttsOn }) {
         {parish.logo_url && <img src={parish.logo_url} alt="Parish logo" style={{ width: 90, height: 90, borderRadius: '50%', objectFit: 'cover', display: 'block', marginBottom: 10 }} />}
         <input type="file" accept="image/*" onChange={(e) => upload('logo', e.target.files[0])} />
         {parish.logo_url && <button className="btn danger sm" style={{ marginTop: 10 }} onClick={() => clear('logo_path')}>Remove logo</button>}
+      </div>
+
+      <div className="card">
+        <h2>Home page picture</h2>
+        <p className="small muted">Shown at the top of the members&rsquo; home page. A square or portrait image of at least 800 &times; 800 pixels looks best.</p>
+        <img src={parish.hero_url || '/images/holy-family.png'} alt="" style={{ width: '100%', maxWidth: 260, borderRadius: 12, display: 'block', marginBottom: 10 }} />
+        <input type="file" accept="image/*" onChange={(e) => upload('hero', e.target.files[0])} />
+        {parish.hero_url && <button className="btn danger sm" style={{ marginTop: 10 }} onClick={() => clear('hero_image_path')}>Use the default Holy Family picture</button>}
       </div>
 
       <div className="card">

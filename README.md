@@ -39,6 +39,26 @@ Each line of prayer is generated once per voice and speed and then cached in `st
 
 Without a key, the app uses the phone's own voice. Admins can also upload a real recording for any prayer; it plays instead of the AI voice.
 
+## Diocese, leaders and donations (platform owner)
+Sign in with `SUPER_ADMIN_EMAIL`. Your owner pages have three tabs:
+- **Parishes**: add, manage or suspend parishes.
+- **Diocese & leaders**: the diocese name, cathedral, logo and "about" text, plus leaders (Archbishop, Bishop, Auxiliary Bishop, Vicar General and so on) with photos and profiles. The app serves one diocese at a time, so every parish shows this information.
+- **Donations & Paystack**:
+  - The appeal message and bank account for transfers.
+  - Paystack public and secret keys. The secret key is stored encrypted using `SESSION_SECRET`, so if you change that secret, re-enter the keys.
+  - The list of donations. Reported bank transfers wait for you to **Confirm** or **Reject** them after you check your bank.
+
+For online giving, set the **Webhook URL** in your Paystack dashboard (Settings → API Keys & Webhooks) to `https://YOUR-DOMAIN/api/paystack/webhook`. Payments are always confirmed directly with Paystack before they count as received.
+
+Each parish admin can replace the home page picture under **Admin → Parish settings**. The default is the Holy Family picture in `public/images/holy-family.png`.
+
+## Latin prayers
+The common prayers come with their traditional Latin text: the Sign of the Cross, Pater Noster, Ave Maria, Gloria Patri, the Creed, the Angelus, Regina Caeli, Salve Regina, the Memorare, Sub Tuum Praesidium, the Rosary prayers, the Divine Mercy Chaplet, Anima Christi, the Act of Contrition, Tantum Ergo, graces and others.
+
+On any prayer that has Latin, members can switch between **English**, **Latin** or **Latin + English** (the English sits under each Latin line), and set a default in **Me**. The guided Rosary can be prayed fully in Latin.
+
+There is no AI voice for Latin, so Latin is read by Italian neural voices (Diego, Elsa, Giuseppe), which give the traditional Church Latin pronunciation. Admins can add or edit a Latin version of any prayer under **Admin → Prayers → Edit → Latin text**.
+
 ## Customising prayers
 **Admin → Prayers** lets the priest or admin:
 - edit any prayer, which saves a parish version and leaves other parishes unchanged;

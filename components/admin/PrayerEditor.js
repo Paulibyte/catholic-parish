@@ -7,8 +7,12 @@ const TYPES = [['text', 'Prayer text'], ['heading', 'Heading'], ['rubric', 'Inst
 export default function PrayerEditor({ initial, categories, library }) {
   const [p, setP] = useState(initial);
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
-  const setBlock = (i, patch) => setP({ ...p, body: p.body.map((b, j) => (j === i ? { ...b, ...patch } : b)) });
-  const move = (i, d) => { const b = [...p.body]; const [x] = b.splice(i, 1); b.splice(i + d, 0, x); setP({ ...p, body: b }); };
+  const [lang, setLang] = useState('en');
+  const field = lang === 'la' ? 'body_la' : 'body';
+  const blocks = p[field] || [];
+  const setBlocks = (list) => setP({ ...p, [field]: list });
+  const setBlock = (i, patch) => setBlocks(blocks.map((b, j) => (j === i ? { ...b, ...patch } : b)));
+  const move = (i, d) => { const b = [...blocks]; const [x] = b.splice(i, 1); b.splice(i + d, 0, x); setBlocks(b); };
 
   async function uploadAudio(file) {
     if (!file) return;
@@ -46,14 +50,20 @@ export default function PrayerEditor({ initial, categories, library }) {
         {p.audio_path && <button type="button" className="btn danger sm" style={{ marginTop: 8 }} onClick={() => setP({ ...p, audio_path: null, audio_url: null })}>Remove recording</button>}
       </div>
 
-      <h3>Text</h3>
-      {p.body.map((b, i) => (
+      <div className="chips" style={{ margin: '8px 0 10px' }}>
+        <button type="button" className={`chip ${lang === 'en' ? 'on' : ''}`} onClick={() => setLang('en')}>English text</button>
+        <button type="button" className={`chip ${lang === 'la' ? 'on' : ''}`} onClick={() => setLang('la')}>Latin text {p.body_la?.length ? '\u2713' : '(optional)'}</button>
+      </div>
+      {lang === 'la' && !blocks.length && (
+        <p className="small muted">No Latin version yet. <button type="button" className="btn ghost sm" onClick={() => setBlocks(p.body.map((b) => ({ ...b })))}>Start from the English layout</button></p>
+      )}
+      {blocks.map((b, i) => (
         <div className="card" key={i} style={{ padding: 12 }}>
           <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
             <select value={b.t} onChange={(e) => setBlock(i, { t: e.target.value })} style={{ flex: 1 }}>{TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
             <button type="button" className="btn ghost sm" disabled={i === 0} onClick={() => move(i, -1)}>&uarr;</button>
-            <button type="button" className="btn ghost sm" disabled={i === p.body.length - 1} onClick={() => move(i, 1)}>&darr;</button>
-            <button type="button" className="btn danger sm" onClick={() => setP({ ...p, body: p.body.filter((_, j) => j !== i) })}>&times;</button>
+            <button type="button" className="btn ghost sm" disabled={i === blocks.length - 1} onClick={() => move(i, 1)}>&darr;</button>
+            <button type="button" className="btn danger sm" onClick={() => setBlocks(blocks.filter((_, j) => j !== i))}>&times;</button>
           </div>
           {b.t === 'ref' ? (
             <select value={b.key || ''} onChange={(e) => setBlock(i, { key: e.target.value })} style={{ marginTop: 8 }}>
@@ -71,7 +81,7 @@ export default function PrayerEditor({ initial, categories, library }) {
         </div>
       ))}
       <div className="chips" style={{ marginBottom: 16 }}>
-        {TYPES.map(([k, l]) => <button type="button" key={k} className="chip" onClick={() => setP({ ...p, body: [...p.body, { t: k }] })}>+ {l}</button>)}
+        {TYPES.map(([k, l]) => <button type="button" key={k} className="chip" onClick={() => setBlocks([...blocks, { t: k }])}>+ {l}</button>)}
       </div>
       {err && <div className="err">{err}</div>}
       <div className="row-actions"><button className="btn" disabled={busy}>{busy ? 'Saving…' : 'Save prayer'}</button><a className="btn ghost" href="/admin/prayers">Cancel</a></div>

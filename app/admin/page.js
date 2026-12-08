@@ -10,5 +10,5 @@ export default async function AdminHome() {
   const ctx = await getCurrent();
   if (ctx.role !== 'admin') redirect('/admin/prayers');
   const p = ctx.parish;
-  return <ParishSettings parish={{ ...p, logo_url: fileUrl(p.logo_path), song_url: fileUrl(p.prayer_song_path) }} voices={VOICES} ttsOn={ttsEnabled()} />;
+  return <ParishSettings parish={{ ...p, logo_url: fileUrl(p.logo_path), hero_url: fileUrl(p.hero_image_path), song_url: fileUrl(p.prayer_song_path) }} voices={VOICES} ttsOn={ttsEnabled()} />;
 }

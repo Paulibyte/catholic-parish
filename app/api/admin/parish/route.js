@@ -20,6 +20,7 @@ export async function PUT(req) {
   if ('default_voice' in b) { if (!VOICE_IDS.has(b.default_voice)) return jsonError('Unknown voice.'); set('default_voice', b.default_voice); }
   if ('join_requires_approval' in b) set('join_requires_approval', Boolean(b.join_requires_approval));
   if ('logo_path' in b && b.logo_path === null) set('logo_path', null);
+  if ('hero_image_path' in b && b.hero_image_path === null) set('hero_image_path', null);
   if ('prayer_song_path' in b && b.prayer_song_path === null) set('prayer_song_path', null);
   if (!sets.length) return jsonError('Nothing to update.');
 

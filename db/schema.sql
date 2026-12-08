@@ -74,3 +74,48 @@ CREATE TABLE IF NOT EXISTS user_prefs (
   reminders   JSONB NOT NULL DEFAULT '[]',              -- [{id, prayer_key, label, time:'HH:MM', days:[0-6], enabled}]
   updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- ---------------- Stage 1.1 ----------------
+-- Home page picture per parish (default: the bundled Holy Family image)
+ALTER TABLE parishes ADD COLUMN IF NOT EXISTS hero_image_path TEXT;
+
+-- Platform-wide settings: diocese profile, donation appeal, bank details, Paystack keys (secret key encrypted)
+CREATE TABLE IF NOT EXISTS app_settings (
+  key        TEXT PRIMARY KEY,
+  value      JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Leaders of the diocese the app serves (Archbishop, Bishop, Auxiliary Bishop, Vicar General, ...)
+CREATE TABLE IF NOT EXISTS diocese_leaders (
+  id          SERIAL PRIMARY KEY,
+  title       TEXT NOT NULL,
+  name        TEXT NOT NULL,
+  photo_path  TEXT,
+  bio         TEXT,
+  sort_order  INT NOT NULL DEFAULT 100,
+  is_active   BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Free-will donations supporting the app's hosting and development
+CREATE TABLE IF NOT EXISTS donations (
+  id          SERIAL PRIMARY KEY,
+  user_id     INT REFERENCES users(id) ON DELETE SET NULL,
+  parish_id   INT REFERENCES parishes(id) ON DELETE SET NULL,
+  amount_kobo BIGINT NOT NULL CHECK (amount_kobo > 0),
+  method      TEXT NOT NULL CHECK (method IN ('paystack','transfer')),
+  status      TEXT NOT NULL DEFAULT 'pending'
+              CHECK (status IN ('pending','success','failed','reported','confirmed','rejected')),
+  reference   TEXT UNIQUE NOT NULL,
+  donor_name  TEXT,
+  note        TEXT,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  paid_at     TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS donations_created ON donations (created_at DESC);
+
+-- ---------------- Stage 1.2: Latin ----------------
+ALTER TABLE prayers ADD COLUMN IF NOT EXISTS body_la JSONB;        -- Latin version (same block format); NULL = English only
+ALTER TABLE user_prefs ADD COLUMN IF NOT EXISTS prayer_lang TEXT NOT NULL DEFAULT 'en';   -- en | la | both
+ALTER TABLE user_prefs ADD COLUMN IF NOT EXISTS latin_voice TEXT;

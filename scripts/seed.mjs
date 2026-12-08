@@ -4,21 +4,24 @@ import './env.mjs';
 import pg from 'pg';
 import bcrypt from 'bcryptjs';
 import { PRAYERS } from '../lib/content/prayers.js';
+import { LATIN } from '../lib/content/latin.js';
 
 const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
 await db.connect();
 
 for (const p of PRAYERS) {
   await db.query(
-    `INSERT INTO prayers (parish_id, key, title, category, summary, body, sort_order)
-     VALUES (NULL, $1, $2, $3, $4, $5, $6)
+    `INSERT INTO prayers (parish_id, key, title, category, summary, body, body_la, sort_order)
+     VALUES (NULL, $1, $2, $3, $4, $5, $6, $7)
      ON CONFLICT ((COALESCE(parish_id, 0)), key)
      DO UPDATE SET title = EXCLUDED.title, category = EXCLUDED.category, summary = EXCLUDED.summary,
-                   body = EXCLUDED.body, sort_order = EXCLUDED.sort_order, updated_at = now()`,
-    [p.key, p.title, p.category, p.summary || null, JSON.stringify(p.body), p.sort ?? 100]
+                   body = EXCLUDED.body, body_la = EXCLUDED.body_la, sort_order = EXCLUDED.sort_order, updated_at = now()`,
+    [p.key, p.title, p.category, p.summary || null, JSON.stringify(p.body), LATIN[p.key] ? JSON.stringify(LATIN[p.key]) : null, p.sort ?? 100]
   );
 }
-console.log(`Shared prayer library: ${PRAYERS.length} items.`);
+console.log(`Shared prayer library: ${PRAYERS.length} items (${PRAYERS.filter((p) => LATIN[p.key]).length} with Latin).`);
+const missing = Object.keys(LATIN).filter((k) => !PRAYERS.some((p) => p.key === k));
+if (missing.length) console.warn('Latin text without an English prayer:', missing.join(', '));
 
 const email = (process.env.SUPER_ADMIN_EMAIL || '').toLowerCase();
 if (email && process.env.SUPER_ADMIN_PASSWORD) {

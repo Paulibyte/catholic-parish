@@ -3,44 +3,82 @@
 // - Natural AI voices (server /api/tts, cached) with the phone's own voice as fallback
 // - Optional parish song before the prayer
 // - Highlights and scrolls to the line being prayed; bead dots count repetitions
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 
 const RATES = [0.75, 0.9, 1, 1.15, 1.3];
+const LATIN_NAMES = {
+  'sign-of-the-cross': 'Signum Crucis', 'our-father': 'Pater Noster', 'hail-mary': 'Ave Maria', 'glory-be': 'Gloria Patri',
+  'apostles-creed': 'Symbolum Apostolorum', 'hail-holy-queen': 'Salve Regina', 'fatima-prayer': 'Oratio Fatimae',
+  'rosary-closing-prayer': 'Oratio', 'rosary-opening': 'Versiculi', memorare: 'Memorare', 'st-michael': 'Sancte Michael',
+};
 
-/** Give every block an id and build the ordered list of things to speak. */
-function prepare(blocks) {
+/**
+ * Give every block an id and build the ordered list of lines to speak.
+ * mode: 'en' | 'la' | 'both'. In 'both', Latin is shown and spoken, with the English below it as a translation.
+ */
+function prepare(blocks, mode) {
   let n = 0;
   const items = [];
+  const parts = (b, ctx) => {
+    const la = b.blocks_la;
+    if (ctx.lang === 'en' || !la) return [{ lang: ctx.lang === 'la' && !la ? 'en' : (ctx.lang || 'en'), blocks: b.blocks, speak: true }];
+    if (ctx.lang === 'la') return [{ lang: 'la', blocks: la, speak: true }];
+    // top level: follow the chosen mode
+    if (mode === 'la') return [{ lang: 'la', blocks: la, speak: true }];
+    if (mode === 'both') return [{ lang: 'la', blocks: la, speak: true }, { lang: 'en', blocks: b.blocks, speak: false, trans: true }];
+    return [{ lang: 'en', blocks: b.blocks, speak: true }];
+  };
   const walk = (list, ctx) => list.map((b) => {
     const id = `b${n++}`;
     const out = { ...b, id };
     const rep = b.repeat || 1;
-    const push = (text, r) => text && items.push({ id, text, rep: r, of: rep, ...ctx });
+    const speak = ctx.speak !== false;
+    const push = (text, r, of) => speak && text && items.push({ id, text, lang: ctx.lang || 'en', ...(of > 1 ? { beadKey: id, rep: r, of } : {}) });
     if (b.t === 'group') {
-      // Render children once; speak them `repeat` times.
-      const start = n;
-      let first, end;
-      for (let r = 1; r <= rep; r++) {
-        const before = items.length;
-        n = start; // same ids for every repetition
-        const kids = walk(b.blocks, {});
-        if (r === 1) { first = kids; end = n; }
-        for (let i = before; i < items.length; i++) { items[i].group = id; items[i].rep = r; items[i].of = rep; }
+      out.parts = parts(b, ctx).map((part) => {
+        const pctx = { lang: part.lang, speak: speak && part.speak };
+        const loops = pctx.speak ? rep : 1;
+        const start = n;
+        let first, end;
+        for (let r = 1; r <= loops; r++) {
+          const before = items.length;
+          n = start; // same ids for every repetition
+          const kids = walk(part.blocks, pctx);
+          if (r === 1) { first = kids; end = n; }
+          for (let i = before; i < items.length; i++) {
+            const it = items[i];
+            if (b.title && !it.group) it.group = id;            // innermost named prayer is highlighted
+            if (rep > 1 && !it.beadKey) Object.assign(it, { beadKey: id, rep: r, of: rep });
+          }
+        }
+        n = end;
+        return { lang: part.lang, trans: part.trans, blocks: first };
+      });
+      // Latin + English: put each English line right under its Latin line when the two versions line up.
+      if (out.parts.length === 2) {
+        const [L, E] = out.parts;
+        const nr = (x) => x.t !== 'rubric';
+        const Ls = L.blocks.filter(nr), Es = E.blocks.filter(nr);
+        if (Ls.length === Es.length && Ls.every((x, i) => x.t === Es[i].t)) {
+          const pair = new Map(Ls.map((x, i) => [x.id, Es[i]]));
+          out.paired = L.blocks.map((x) => ({ la: x, en: pair.get(x.id) || null }));
+        }
       }
-      n = end;
-      out.blocks = first;
-    } else if (b.t === 'text') for (let r = 1; r <= rep; r++) push(b.v, r);
-    else if (b.t === 'heading') push(b.v, 1);
-    else if (b.t === 'vr') { push(b.v, 1); push(b.r, 1); }
-    else if (b.t === 'q') { push(b.v, 1); push(b.a, 1); }
+      delete out.blocks; delete out.blocks_la;
+    } else if (b.t === 'text') for (let r = 1; r <= rep; r++) push(b.v, r, rep);
+    else if (b.t === 'heading') push(b.v, 1, 1);
+    else if (b.t === 'vr') { push(b.v, 1, 1); push(b.r, 1, 1); }
+    else if (b.t === 'q') { push(b.v, 1, 1); push(b.a, 1, 1); }
     return out;
   });
   const tree = walk(blocks, {});
   return { tree, items };
 }
 
-export default function Reader({ title, summary, blocks, prayerKey, audioUrl, prefs, parish, ttsOn, voices }) {
-  const { tree, items } = useMemo(() => prepare(blocks), [blocks]);
+export default function Reader({ title, summary, blocks, prayerKey, audioUrl, prefs, parish, ttsOn, voices, latinVoices, latinAvailable }) {
+  const [lang, setLang] = useState(latinAvailable ? prefs.prayer_lang || 'en' : 'en');
+  const { tree, items } = useMemo(() => prepare(blocks, lang), [blocks, lang]);
+  const [latinVoice, setLatinVoice] = useState(prefs.latin_voice || (ttsOn ? latinVoices[0].id : 'device'));
   const [voice, setVoice] = useState(prefs.voice || (ttsOn ? parish.default_voice : 'device'));
   const [rate, setRate] = useState(prefs.rate || 1);
   const [fav, setFav] = useState(prefs.favourites?.includes(prayerKey));
@@ -50,7 +88,6 @@ export default function Reader({ title, summary, blocks, prayerKey, audioUrl, pr
   const token = useRef(0);
   const audio = useRef(null);
   const idxRef = useRef(-1);
-  const useAI = ttsOn && voice !== 'device';
   const cur = items[idx];
 
   useEffect(() => () => stopAll(), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -61,7 +98,8 @@ export default function Reader({ title, summary, blocks, prayerKey, audioUrl, pr
     if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel();
   }
 
-  const ttsUrl = (text) => `/api/tts?v=${encodeURIComponent(voice)}&r=${rate}&t=${encodeURIComponent(text)}`;
+  const voiceFor = (it) => (it.lang === 'la' ? latinVoice : voice);
+  const ttsUrl = (it) => `/api/tts?v=${encodeURIComponent(voiceFor(it))}&r=${rate}&t=${encodeURIComponent(it.text)}`;
 
   function playUrl(url, t) {
     return new Promise((resolve, reject) => {
@@ -75,13 +113,19 @@ export default function Reader({ title, summary, blocks, prayerKey, audioUrl, pr
     });
   }
 
-  function speakDevice(text, t) {
+  function speakDevice(text, t, lang = 'en') {
     return new Promise((resolve) => {
       const s = window.speechSynthesis;
       if (!s) return resolve();
       const u = new SpeechSynthesisUtterance(text);
       const vs = s.getVoices();
-      u.voice = vs.find((v) => v.lang === 'en-NG') || vs.find((v) => v.lang === 'en-GB') || vs.find((v) => v.lang?.startsWith('en')) || null;
+      const norm = (l) => (l || '').replace('_', '-');
+      if (lang === 'la') { // Church Latin is read with Italian pronunciation
+        u.lang = 'it-IT';
+        u.voice = vs.find((v) => norm(v.lang) === 'la') || vs.find((v) => norm(v.lang).startsWith('it')) || null;
+      } else {
+        u.voice = vs.find((v) => norm(v.lang) === 'en-NG') || vs.find((v) => norm(v.lang) === 'en-GB') || vs.find((v) => norm(v.lang).startsWith('en')) || null;
+      }
       u.rate = rate;
       u.onend = u.onerror = () => resolve();
       s.speak(u);
@@ -104,20 +148,22 @@ export default function Reader({ title, summary, blocks, prayerKey, audioUrl, pr
       if (token.current === t) finish();
       return;
     }
-    let ai = useAI;
+    let aiOk = ttsOn;
+    const useAI = (it) => aiOk && voiceFor(it) !== 'device';
     for (let i = from; i < items.length; i++) {
       if (token.current !== t) return;
       idxRef.current = i; setIdx(i);
       const it = items[i];
-      if (it.of > 1) setProgress((p) => ({ ...p, [it.group || it.id]: it.rep - 1 }));
-      document.getElementById(it.id)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      if (ai) {
-        if (items[i + 1]) fetch(ttsUrl(items[i + 1].text)).catch(() => {}); // warm the next line
-        try { await playUrl(ttsUrl(it.text), t); }
-        catch { ai = false; if (token.current === t) await speakDevice(it.text, t); }
-      } else await speakDevice(it.text, t);
+      if (it.beadKey) setProgress((p) => ({ ...p, [it.beadKey]: it.rep - 1 }));
+      document.getElementById(it.group || it.id)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (useAI(it)) {
+        const nx = items[i + 1];
+        if (nx && useAI(nx)) fetch(ttsUrl(nx)).catch(() => {}); // warm the next line
+        try { await playUrl(ttsUrl(it), t); }
+        catch { aiOk = false; if (token.current === t) await speakDevice(it.text, t, it.lang); }
+      } else await speakDevice(it.text, t, it.lang);
       if (token.current !== t) return;
-      if (it.of > 1) setProgress((p) => ({ ...p, [it.group || it.id]: it.rep }));
+      if (it.beadKey) setProgress((p) => ({ ...p, [it.beadKey]: it.rep }));
       await new Promise((r) => setTimeout(r, 350));
     }
     if (token.current === t) finish();
@@ -137,10 +183,12 @@ export default function Reader({ title, summary, blocks, prayerKey, audioUrl, pr
     fetch('/api/me/prefs', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {});
   }
   function changeVoice(v) { onStop(); setVoice(v); savePref({ voice: v }); }
+  function changeLatinVoice(v) { onStop(); setLatinVoice(v); savePref({ latin_voice: v }); }
+  function changeLang(l) { onStop(); setLang(l); setProgress({}); savePref({ prayer_lang: l }); }
   function changeRate(r) { onStop(); setRate(r); savePref({ rate: r }); }
   function toggleFav() { const on = !fav; setFav(on); savePref({ favourite: { key: prayerKey, on } }); }
 
-  const firstItemOf = (id) => items.findIndex((x) => x.id === id || x.group === id);
+  const firstItemOf = (id) => items.findIndex((x) => x.id === id || x.group === id || x.beadKey === id);
   const beads = (id, total) => (
     <span className="beads" aria-label={`${progress[id] || 0} of ${total}`}>
       {Array.from({ length: total }, (_, k) => (
@@ -150,8 +198,8 @@ export default function Reader({ title, summary, blocks, prayerKey, audioUrl, pr
     </span>
   );
 
-  function renderBlock(b, inGroup) {
-    const now = cur && (cur.id === b.id) ? ' now' : '';
+  function renderBlock(b, inNamed) {
+    const now = !inNamed && cur && cur.id === b.id ? ' now' : '';
     const click = () => { const i = firstItemOf(b.id); if (i >= 0 && state !== 'idle') startAt(i); };
     switch (b.t) {
       case 'heading': return <div key={b.id} id={b.id} className={`blk h${b.big ? ' big' : ''}${now}`} onClick={click}>{b.v}</div>;
@@ -159,16 +207,32 @@ export default function Reader({ title, summary, blocks, prayerKey, audioUrl, pr
       case 'vr': return <div key={b.id} id={b.id} className={`blk vr${now}`} onClick={click}><div className="v">{b.v}</div><div className="r">{b.r}</div></div>;
       case 'q': return <div key={b.id} id={b.id} className={`blk${now}`} onClick={click}><div className="q">{b.v}</div><div className="a">{b.a}</div></div>;
       case 'group': {
-        const active = cur && cur.group === b.id;
+        const named = Boolean(b.title);
+        const active = named && !inNamed && cur && cur.group === b.id;
+        const showLatinTitle = b.parts.some((p) => p.lang === 'la' && !p.trans);
         return (
-          <div key={b.id} id={b.id} className={`blk${active && !inGroup ? ' now' : ''}`} onClick={click}>
-            <div className="grp-t">{b.title}{b.repeat > 1 && <> &times;{b.repeat} {beads(b.id, b.repeat)}</>}</div>
-            {b.blocks.map((c) => renderBlock({ ...c, id: c.id }, true))}
+          <div key={b.id} id={b.id} className={`blk grp${active ? ' now' : ''}`} onClick={named ? click : undefined}>
+            {(named || b.repeat > 1) && (
+              <div className="grp-t">{named && b.title}{showLatinTitle && named && LATIN_NAMES[b.key] && <span className="la-name">{LATIN_NAMES[b.key]}</span>}
+                {b.repeat > 1 && <> &times;{b.repeat} {beads(b.id, b.repeat)}</>}</div>
+            )}
+            {b.paired
+              ? b.paired.map(({ la, en }) => (
+                  <Fragment key={la.id}>
+                    <div className="latin">{renderBlock(la, inNamed || named)}</div>
+                    {en && <div className="trans">{renderBlock(en, true)}</div>}
+                  </Fragment>
+                ))
+              : b.parts.map((part, k) => (
+                  <div key={k} className={part.trans ? 'trans' : part.lang === 'la' ? 'latin' : undefined}>
+                    {part.blocks.map((c) => renderBlock(c, inNamed || named))}
+                  </div>
+                ))}
           </div>
         );
       }
       default: return (
-        <div key={b.id} id={b.id} className={`blk${b.meditation ? ' med' : ''}${inGroup ? '' : now}`} onClick={click}>
+        <div key={b.id} id={b.id} className={`blk${b.meditation ? ' med' : ''}${now}`} onClick={click}>
           {b.repeat > 1 && <div className="grp-t">&times;{b.repeat} {beads(b.id, b.repeat)}</div>}
           {b.v}
         </div>
@@ -188,6 +252,13 @@ export default function Reader({ title, summary, blocks, prayerKey, audioUrl, pr
         </div>
         {prayerKey && <button className="btn ghost sm" onClick={toggleFav} aria-pressed={fav} title="Favourite">{fav ? '★' : '☆'}</button>}
       </div>
+      {latinAvailable && !audioUrl && (
+        <div className="chips" style={{ margin: '4px 0 10px' }} role="group" aria-label="Language">
+          {[['en', 'English'], ['la', 'Latin'], ['both', 'Latin + English']].map(([k, l]) => (
+            <button key={k} className={`chip ${lang === k ? 'on' : ''}`} onClick={() => changeLang(k)}>{l}</button>
+          ))}
+        </div>
+      )}
       {audioUrl && <p className="small"><span className="badge">Recorded by the parish</span></p>}
       <div className={`reader sz-${prefs.text_size || 'md'}`}>{tree.map((b) => renderBlock(b, false))}</div>
 
@@ -199,10 +270,17 @@ export default function Reader({ title, summary, blocks, prayerKey, audioUrl, pr
           <div className="meta"><b>{title}</b>{status}</div>
           {!audioUrl && (
             <>
-              <select value={voice} onChange={(e) => changeVoice(e.target.value)} aria-label="Voice">
-                {ttsOn && voices.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
-                <option value="device">Phone voice</option>
-              </select>
+              {lang === 'en' ? (
+                <select value={voice} onChange={(e) => changeVoice(e.target.value)} aria-label="Voice">
+                  {ttsOn && voices.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
+                  <option value="device">Phone voice</option>
+                </select>
+              ) : (
+                <select value={latinVoice} onChange={(e) => changeLatinVoice(e.target.value)} aria-label="Latin voice">
+                  {ttsOn && latinVoices.map((v) => <option key={v.id} value={v.id}>{v.label} (Latin)</option>)}
+                  <option value="device">Phone voice</option>
+                </select>
+              )}
               <select value={rate} onChange={(e) => changeRate(Number(e.target.value))} aria-label="Speed">
                 {RATES.map((r) => <option key={r} value={r}>{r}&times;</option>)}
               </select>

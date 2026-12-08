@@ -13,15 +13,17 @@ function clean(b) {
   if (!key) throw new Error('A short key is required (e.g. parish-anthem).');
   if (!String(b.title || '').trim()) throw new Error('Title is required.');
   if (!Array.isArray(b.body) || !b.body.length) throw new Error('Add at least one block of text.');
-  const body = b.body.filter((x) => TYPES.has(x?.t)).map((x) => {
+  const tidy = (list) => (list || []).filter((x) => TYPES.has(x?.t)).map((x) => {
     const o = { t: x.t };
     for (const f of ['v', 'r', 'a', 'key']) if (x[f]) o[f] = String(x[f]).slice(0, 5000);
     if (x.repeat > 1) o.repeat = Math.min(50, Number(x.repeat));
     return o;
-  });
+  }).filter((x) => x.v || x.key);
+  const body = tidy(b.body);
+  const bodyLa = tidy(b.body_la);
   return {
     key, title: String(b.title).trim().slice(0, 150), category: CATS.has(b.category) ? b.category : 'parish',
-    summary: String(b.summary || '').trim().slice(0, 300) || null, body,
+    summary: String(b.summary || '').trim().slice(0, 300) || null, body, body_la: bodyLa.length ? bodyLa : null,
     audio_path: b.audio_path || null, sort_order: Number(b.sort_order) || 100, is_active: b.is_active !== false,
   };
 }
@@ -32,12 +34,12 @@ export async function POST(req) {
   let p;
   try { p = clean(await req.json()); } catch (e) { return jsonError(e.message); }
   const row = await one(
-    `INSERT INTO prayers (parish_id, key, title, category, summary, body, audio_path, sort_order, is_active)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+    `INSERT INTO prayers (parish_id, key, title, category, summary, body, audio_path, sort_order, is_active, body_la)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
      ON CONFLICT ((COALESCE(parish_id, 0)), key) DO UPDATE SET title=$3, category=$4, summary=$5, body=$6,
-       audio_path=$7, sort_order=$8, is_active=$9, updated_at=now()
+       audio_path=$7, sort_order=$8, is_active=$9, body_la=$10, updated_at=now()
      RETURNING *`,
-    [ctx.parish.id, p.key, p.title, p.category, p.summary, JSON.stringify(p.body), p.audio_path, p.sort_order, p.is_active]
+    [ctx.parish.id, p.key, p.title, p.category, p.summary, JSON.stringify(p.body), p.audio_path, p.sort_order, p.is_active, p.body_la ? JSON.stringify(p.body_la) : null]
   );
   return NextResponse.json(row);
 }

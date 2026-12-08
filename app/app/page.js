@@ -4,6 +4,9 @@ import { getPrefs } from '@/lib/prefs';
 import { listPrayers } from '@/lib/prayers';
 import { greeting, isEasterSeason, todaysMysteryKey } from '@/lib/liturgy';
 import { MYSTERIES } from '@/lib/content/prayers.js';
+import { fileUrl } from '@/lib/storage';
+import { getSetting } from '@/lib/settings';
+import { dioceseProfile, initials } from '@/lib/diocese';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +18,8 @@ const COMING = [
 
 export default async function AppHome() {
   const { user, parish } = await getCurrent();
-  const [prefs, all] = await Promise.all([getPrefs(user.id), listPrayers(parish.id)]);
+  const [prefs, all, diocese, support] = await Promise.all([getPrefs(user.id), listPrayers(parish.id), dioceseProfile(), getSetting('support')]);
+  const heroImg = fileUrl(parish.hero_image_path) || '/images/holy-family.png';
   const marian = isEasterSeason() ? 'regina-caeli' : 'angelus';
   const mk = todaysMysteryKey();
   const favs = all.filter((p) => prefs.favourites.includes(p.key));
@@ -23,13 +27,16 @@ export default async function AppHome() {
 
   return (
     <div className="page">
-      <div className="card hero">
-        <div className="muted small">{greeting()},</div>
-        <h1 style={{ marginBottom: 4 }}>{user.name.split(' ')[0]}</h1>
-        <div className="muted small">Today we pray the {MYSTERIES[mk].label}.</div>
-        <div className="row-actions">
-          <Link className="btn gold" href="/app/rosary/today">Pray the Rosary</Link>
-          <Link className="btn ghost" style={{ color: '#fff', borderColor: 'rgba(255,255,255,.4)' }} href={`/app/prayers/${marian}`}>{title(marian)}</Link>
+      <div className="hero-pic">
+        <img className="bg" src={heroImg} alt="The Holy Family" />
+        <div className="over">
+          <div className="muted small">{greeting()},</div>
+          <h1>{user.name.split(' ')[0]}</h1>
+          <div className="muted small">Today we pray the {MYSTERIES[mk].label}.</div>
+          <div className="row-actions">
+            <Link className="btn gold" href="/app/rosary/today">Pray the Rosary</Link>
+            <Link className="btn ghost" style={{ color: '#fff', borderColor: 'rgba(255,255,255,.5)' }} href={`/app/prayers/${marian}`}>{title(marian)}</Link>
+          </div>
         </div>
       </div>
 
@@ -45,6 +52,30 @@ export default async function AppHome() {
         <div className="section-label">My favourites</div>
         <div className="list">{favs.map((p) => <Link key={p.key} href={`/app/prayers/${p.key}`}><div className="grow">{p.title}</div><span className="chev">&rsaquo;</span></Link>)}</div>
       </>}
+
+      {(diocese.name || diocese.leaders.length > 0) && <>
+        <div className="section-label">{diocese.name || 'Our Diocese'}</div>
+        <Link href="/app/diocese" className="card" style={{ display: 'block', color: 'var(--ink)' }}>
+          <div className="leaders-strip">
+            {diocese.leaders.slice(0, 6).map((l) => (
+              <div key={l.id} className="leader-mini">
+                {l.photo_url ? <img className="avatar" src={l.photo_url} alt="" /> : <div className="avatar">{initials(l.name)}</div>}
+                <b>{l.title}</b><div className="muted">{l.name}</div>
+              </div>
+            ))}
+            {!diocese.leaders.length && <div className="muted small">About our diocese</div>}
+          </div>
+          <div className="small" style={{ color: 'var(--brand)', fontWeight: 600 }}>Meet our diocesan leaders &rsaquo;</div>
+        </Link>
+      </>}
+
+      {support.enabled && (
+        <Link href="/app/support" className="card support-card" style={{ display: 'block', color: 'var(--ink)' }}>
+          <b>{'\u2764'} {support.title}</b>
+          <div className="small muted" style={{ marginTop: 4 }}>No adverts, ever. Give freely to keep this app running and growing.</div>
+          <span className="btn gold sm" style={{ marginTop: 10 }}>Donate</span>
+        </Link>
+      )}
 
       <div className="section-label">Parish services</div>
       <div className="grid2">
