@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { api } from '../api';
 
-const TYPES = [['text', 'Prayer text'], ['heading', 'Heading'], ['rubric', 'Instruction (not read aloud)'], ['vr', 'Versicle & response'], ['q', 'Question & answer'], ['ref', 'Include another prayer']];
+const TYPES = [['text', 'Prayer text'], ['heading', 'Heading'], ['rubric', 'Instruction (not read aloud)'], ['vr', 'Versicle & response'], ['q', 'Question & answer'], ['ref', 'Include another prayer'], ['interlude', 'Hymn break']];
 
 export default function PrayerEditor({ initial, categories, library }) {
   const [p, setP] = useState(initial);
@@ -65,7 +65,9 @@ export default function PrayerEditor({ initial, categories, library }) {
             <button type="button" className="btn ghost sm" disabled={i === blocks.length - 1} onClick={() => move(i, 1)}>&darr;</button>
             <button type="button" className="btn danger sm" onClick={() => setBlocks(blocks.filter((_, j) => j !== i))}>&times;</button>
           </div>
-          {b.t === 'ref' ? (
+          {b.t === 'interlude' ? (
+            <p className="small muted" style={{ marginTop: 8 }}>{'\u266B'} The parish&rsquo;s &ldquo;between decades&rdquo; hymn plays here.</p>
+          ) : b.t === 'ref' ? (
             <select value={b.key || ''} onChange={(e) => setBlock(i, { key: e.target.value })} style={{ marginTop: 8 }}>
               <option value="">Choose a prayer…</option>{library.map((l) => <option key={l.key} value={l.key}>{l.title}</option>)}
             </select>

@@ -14,6 +14,10 @@ export async function GET(req, { params }) {
   const type = MIME[path.extname(abs).toLowerCase()] || 'application/octet-stream';
   const headers = { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=86400' };
   if (type === 'image/svg+xml') headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'";
+  if (type === 'application/vnd.android.package-archive') {
+    headers['Content-Disposition'] = 'attachment; filename="parish-connect.apk"';
+    headers['Cache-Control'] = 'no-cache';
+  }
 
   // Range requests let audio players seek through songs and recordings.
   const range = req.headers.get('range')?.match(/bytes=(\d*)-(\d*)/);

@@ -1,0 +1,17 @@
+{
+  "name": "parish-connect-mobile",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup:android": "node scripts/setup-android.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/local-notifications": "^8.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^8.7.1"
+  }
+}

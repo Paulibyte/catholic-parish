@@ -5,7 +5,7 @@ import { VOICE_IDS } from '@/lib/voices';
 
 export const dynamic = 'force-dynamic';
 const HEX = /^#[0-9a-fA-F]{6}$/;
-const TEXT_FIELDS = ['name', 'diocese', 'address', 'phone', 'email', 'motto', 'prayer_song_title'];
+const TEXT_FIELDS = ['name', 'diocese', 'address', 'phone', 'email', 'motto', 'prayer_song_title', 'prayer_between_title', 'prayer_after_title'];
 
 export async function PUT(req) {
   const { ctx, error } = await requireMember({ roles: ['admin'] });
@@ -21,7 +21,7 @@ export async function PUT(req) {
   if ('join_requires_approval' in b) set('join_requires_approval', Boolean(b.join_requires_approval));
   if ('logo_path' in b && b.logo_path === null) set('logo_path', null);
   if ('hero_image_path' in b && b.hero_image_path === null) set('hero_image_path', null);
-  if ('prayer_song_path' in b && b.prayer_song_path === null) set('prayer_song_path', null);
+  for (const c of ['prayer_song_path', 'prayer_between_path', 'prayer_after_path']) if (c in b && b[c] === null) set(c, null);
   if (!sets.length) return jsonError('Nothing to update.');
 
   vals.push(ctx.parish.id);

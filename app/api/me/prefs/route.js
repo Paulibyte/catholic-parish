@@ -28,6 +28,7 @@ export async function PUT(req) {
   if ('rate' in body) next.rate = Math.min(1.5, Math.max(0.6, Number(body.rate) || 1));
   if ('text_size' in body) next.text_size = ['sm', 'md', 'lg', 'xl'].includes(body.text_size) ? body.text_size : 'md';
   if ('play_song' in body) next.play_song = Boolean(body.play_song);
+  if ('song_breaks' in body) next.song_breaks = Boolean(body.song_breaks);
   if ('rosary_extras' in body) next.rosary_extras = (body.rosary_extras || []).filter((x) => ['opening', 'memorare', 'st-michael'].includes(x));
   if ('favourite' in body) {
     const { key, on } = body.favourite;
@@ -46,12 +47,12 @@ export async function PUT(req) {
   }
 
   const row = await one(
-    `INSERT INTO user_prefs (user_id, voice, rate, text_size, play_song, favourites, hidden, rosary_extras, reminders, prayer_lang, latin_voice, updated_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11, now())
+    `INSERT INTO user_prefs (user_id, voice, rate, text_size, play_song, favourites, hidden, rosary_extras, reminders, prayer_lang, latin_voice, song_breaks, updated_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12, now())
      ON CONFLICT (user_id) DO UPDATE SET voice=$2, rate=$3, text_size=$4, play_song=$5, favourites=$6, hidden=$7,
-       rosary_extras=$8, reminders=$9, prayer_lang=$10, latin_voice=$11, updated_at=now()
+       rosary_extras=$8, reminders=$9, prayer_lang=$10, latin_voice=$11, song_breaks=$12, updated_at=now()
      RETURNING *`,
-    [ctx.user.id, next.voice, next.rate, next.text_size, next.play_song, next.favourites, next.hidden, next.rosary_extras, JSON.stringify(next.reminders), next.prayer_lang, next.latin_voice]
+    [ctx.user.id, next.voice, next.rate, next.text_size, next.play_song, next.favourites, next.hidden, next.rosary_extras, JSON.stringify(next.reminders), next.prayer_lang, next.latin_voice, next.song_breaks]
   );
   return NextResponse.json({ ...row, rate: Number(row.rate) });
 }

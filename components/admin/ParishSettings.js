@@ -1,13 +1,13 @@
 'use client';
 import { useState } from 'react';
 import { api } from '../api';
+import HymnSlots from './HymnSlots';
 
 const FIELDS = [['name', 'Parish name'], ['diocese', 'Diocese'], ['address', 'Address'], ['phone', 'Parish office phone'], ['email', 'Parish email'], ['motto', 'Motto or welcome line']];
 
-export default function ParishSettings({ parish, voices, ttsOn }) {
+export default function ParishSettings({ parish, voices, ttsOn, hymns }) {
   const [f, setF] = useState(parish);
   const [msg, setMsg] = useState(''); const [err, setErr] = useState('');
-  const [songTitle, setSongTitle] = useState(parish.prayer_song_title || '');
   const flash = (m) => { setErr(''); setMsg(m); setTimeout(() => setMsg(''), 2500); };
 
   async function saveDetails(e) {
@@ -20,7 +20,6 @@ export default function ParishSettings({ parish, voices, ttsOn }) {
   async function upload(kind, file) {
     if (!file) return;
     const form = new FormData(); form.append('kind', kind); form.append('file', file);
-    if (kind === 'song') form.append('title', songTitle);
     try { await api('/api/admin/upload', { form }); flash(kind === 'song' ? 'Prayer song updated.' : 'Picture updated.'); setTimeout(() => location.reload(), 600); }
     catch (e) { setErr(e.message); }
   }
@@ -60,16 +59,14 @@ export default function ParishSettings({ parish, voices, ttsOn }) {
         {parish.hero_url && <button className="btn danger sm" style={{ marginTop: 10 }} onClick={() => clear('hero_image_path')}>Use the default Holy Family picture</button>}
       </div>
 
-      <div className="card">
-        <h2>Prayer song</h2>
-        <p className="small muted">A Catholic hymn that plays before prayers in listening mode, and with members&rsquo; prayer alarms on the Android app. Keep it short (under 1 minute works best). MP3 or M4A, up to 15 MB.</p>
-        {parish.song_url && (<div style={{ marginBottom: 12 }}><b>{parish.prayer_song_title}</b><audio controls src={parish.song_url} style={{ width: '100%', marginTop: 6 }} /></div>)}
-        <label>Song title</label>
-        <input value={songTitle} onChange={(e) => setSongTitle(e.target.value)} placeholder="e.g. Angelus Domini" />
-        <label>Upload song</label>
-        <input type="file" accept="audio/*" onChange={(e) => upload('song', e.target.files[0])} />
-        {parish.song_url && <button className="btn danger sm" style={{ marginTop: 10 }} onClick={() => clear('prayer_song_path')}>Remove song</button>}
-      </div>
+      <h2 style={{ marginTop: 18 }}>Hymns</h2>
+      <p className="small muted">Played before prayers, between decades and after prayers. Leave a slot empty to use the diocese hymn.</p>
+      <HymnSlots slots={hymns.own} defaults={hymns.defaults}
+        upload={async (slot, file, title) => {
+          if (file) { const f = new FormData(); f.append('kind', slot === 'before' ? 'song' : `song-${slot}`); f.append('file', file); f.append('title', title); await api('/api/admin/upload', { form: f }); }
+          else await api('/api/admin/parish', { method: 'PUT', body: { [{ before: 'prayer_song_title', between: 'prayer_between_title', after: 'prayer_after_title' }[slot]]: title } });
+        }}
+        remove={(slot) => api('/api/admin/parish', { method: 'PUT', body: { [{ before: 'prayer_song_path', between: 'prayer_between_path', after: 'prayer_after_path' }[slot]]: null } })} />
       {msg && <div className="okmsg">{msg}</div>}{err && <div className="err">{err}</div>}
     </>
   );

@@ -1,6 +1,8 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from './api';
+import { isNativeApp, notificationStatus, openExactAlarmSettings, requestNotifications, syncReminders } from './native';
+import OfflineSaver from './OfflineSaver';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const EXTRAS = [['opening', 'Opening versicles (Thou, O Lord, wilt open my lips)'], ['memorare', 'The Memorare at the end'], ['st-michael', 'Prayer to St Michael at the end']];
@@ -12,14 +14,26 @@ const SUGGESTED = [
   { prayer_key: 'rosary', label: 'Evening Rosary', time: '20:00' },
 ];
 
-export default function PrefsForm({ initial, voices, latinVoices, ttsOn, defaultVoice, prayers, hasSong }) {
+export default function PrefsForm({ initial, voices, latinVoices, ttsOn, defaultVoice, prayers, songs = {}, apkAvailable }) {
   const [p, setP] = useState(initial);
+  const [native, setNative] = useState(false);
+  const [ns, setNs] = useState(null); // notification status on this phone
+  const refreshStatus = async () => setNs(await notificationStatus());
+  useEffect(() => { if (isNativeApp()) { setNative(true); refreshStatus(); } }, []);
+  async function syncNow(list, ask) {
+    const r = await syncReminders(list, { ask });
+    await refreshStatus();
+    return r;
+  }
   const [msg, setMsg] = useState('');
   const [previewing, setPreviewing] = useState(false);
 
   async function save(patch) {
     setP((cur) => ({ ...cur, ...patch }));
-    try { const r = await api('/api/me/prefs', { method: 'PUT', body: patch }); setP(r); setMsg('Saved'); setTimeout(() => setMsg(''), 1500); }
+    try {
+      const r = await api('/api/me/prefs', { method: 'PUT', body: patch }); setP(r); setMsg('Saved'); setTimeout(() => setMsg(''), 1500);
+      if (patch.reminders && isNativeApp()) await syncNow(r.reminders, true);
+    }
     catch (e) { setMsg(e.message); }
   }
 
@@ -55,7 +69,8 @@ export default function PrefsForm({ initial, voices, latinVoices, ttsOn, default
         <label>Speed: {p.rate}&times;</label>
         <input type="range" min="0.6" max="1.5" step="0.05" value={p.rate} onChange={(e) => setP({ ...p, rate: Number(e.target.value) })} onPointerUp={(e) => save({ rate: Number(e.target.value) })} onKeyUp={(e) => save({ rate: Number(e.target.value) })} />
         <button className="btn ghost sm" onClick={preview} disabled={previewing} style={{ marginTop: 8 }}>{previewing ? 'Playing…' : '▶ Preview voice'}</button>
-        {hasSong && <label className="check"><input type="checkbox" checked={p.play_song} onChange={(e) => save({ play_song: e.target.checked })} /> Play the parish song before prayers</label>}
+        {songs.any && <label className="check"><input type="checkbox" checked={p.play_song} onChange={(e) => save({ play_song: e.target.checked })} /> Play hymns before and after prayers</label>}
+        {songs.between && p.play_song && <label className="check"><input type="checkbox" checked={p.song_breaks !== false} onChange={(e) => save({ song_breaks: e.target.checked })} /> Short hymn between decades of the Rosary</label>}
         <label>Prayer language</label>
         <div className="chips">{[['en', 'English'], ['la', 'Latin'], ['both', 'Latin + English']].map(([k, l]) => (
           <button key={k} className={`chip ${p.prayer_lang === k ? 'on' : ''}`} onClick={() => save({ prayer_lang: k })}>{l}</button>
@@ -82,12 +97,32 @@ export default function PrefsForm({ initial, voices, latinVoices, ttsOn, default
 
       <div className="card">
         <h3>Prayer reminders</h3>
-        <p className="small muted">The Android app rings these at the set times, with the parish song if one is set.</p>
+        {native ? (
+          ns && (ns.display !== 'granted' ? (
+            <div className="bank" style={{ marginBottom: 10 }}>
+              <b>Notifications are off</b>
+              <p className="small muted" style={{ margin: '4px 0 8px' }}>Allow notifications so your prayer alarms can ring.</p>
+              <button className="btn sm" onClick={async () => { await requestNotifications(); await syncNow(reminders, false); }}>Allow notifications</button>
+            </div>
+          ) : (
+            <>
+              <p className="small" style={{ color: 'var(--ok)' }}>&#10003; {ns.scheduled} alarm{ns.scheduled === 1 ? '' : 's'} set on this phone. Tap an alarm to hear the parish song, then the prayer.</p>
+              {ns.exact !== 'granted' && (
+                <div className="bank" style={{ marginBottom: 10 }}>
+                  <p className="small" style={{ margin: '0 0 8px' }}>Alarms may ring a few minutes late. For the exact minute, allow <b>Alarms &amp; reminders</b> for this app.</p>
+                  <button className="btn ghost sm" onClick={async () => { await openExactAlarmSettings(); await syncNow(reminders, false); }}>Open setting</button>
+                </div>
+              )}
+            </>
+          ))
+        ) : (
+          <p className="small muted">Reminders ring on the Android app at the set times.{apkAvailable && <> <a href="/download"><b>Get the Android app</b></a></>}</p>
+        )}
         {reminders.map((r) => (
           <div key={r.id} style={{ borderTop: '1px solid var(--line)', padding: '10px 0' }}>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <input type="time" value={r.time} style={{ width: 120 }} onChange={(e) => upd(r.id, { time: e.target.value })} />
-              <select value={r.prayer_key} onChange={(e) => upd(r.id, { prayer_key: e.target.value, label: options.find((o) => o.key === e.target.value)?.title })}>
+              <input type="time" value={r.time} style={{ width: 'auto', flex: '0 0 auto', minWidth: 132 }} onChange={(e) => upd(r.id, { time: e.target.value })} />
+              <select value={r.prayer_key} style={{ flex: 1, minWidth: 0 }} onChange={(e) => upd(r.id, { prayer_key: e.target.value, label: options.find((o) => o.key === e.target.value)?.title })}>
                 {options.map((o) => <option key={o.key} value={o.key}>{o.title}</option>)}
               </select>
               <input type="checkbox" checked={r.enabled} onChange={(e) => upd(r.id, { enabled: e.target.checked })} aria-label="On" />
@@ -109,6 +144,7 @@ export default function PrefsForm({ initial, voices, latinVoices, ttsOn, default
           <button className="chip" onClick={() => add({ prayer_key: 'angelus', label: 'The Angelus', time: '07:00' })}>+ Custom</button>
         </div>
       </div>
+      <OfflineSaver />
       {msg && <div className="okmsg" style={{ position: 'fixed', top: 60, right: 16, background: '#fff', padding: '6px 12px', borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,.15)' }}>{msg}</div>}
     </>
   );

@@ -1,7 +1,7 @@
 'use client';
 // Prayer reader with listening mode.
 // - Natural AI voices (server /api/tts, cached) with the phone's own voice as fallback
-// - Optional parish song before the prayer
+// - Hymns: before the prayer, between decades ({t:'interlude'} blocks) and after the prayer
 // - Highlights and scrolls to the line being prayed; bead dots count repetitions
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -66,6 +66,7 @@ function prepare(blocks, mode) {
       }
       delete out.blocks; delete out.blocks_la;
     } else if (b.t === 'text') for (let r = 1; r <= rep; r++) push(b.v, r, rep);
+    else if (b.t === 'interlude') { if (speak) items.push({ id, song: 'between' }); }
     else if (b.t === 'heading') push(b.v, 1, 1);
     else if (b.t === 'vr') { push(b.v, 1, 1); push(b.r, 1, 1); }
     else if (b.t === 'q') { push(b.v, 1, 1); push(b.a, 1, 1); }
@@ -75,7 +76,7 @@ function prepare(blocks, mode) {
   return { tree, items };
 }
 
-export default function Reader({ title, summary, blocks, prayerKey, audioUrl, prefs, parish, ttsOn, voices, latinVoices, latinAvailable }) {
+export default function Reader({ title, summary, blocks, prayerKey, audioUrl, prefs, parish, songs = {}, ttsOn, voices, latinVoices, latinAvailable }) {
   const [lang, setLang] = useState(latinAvailable ? prefs.prayer_lang || 'en' : 'en');
   const { tree, items } = useMemo(() => prepare(blocks, lang), [blocks, lang]);
   const [latinVoice, setLatinVoice] = useState(prefs.latin_voice || (ttsOn ? latinVoices[0].id : 'device'));
@@ -88,9 +89,22 @@ export default function Reader({ title, summary, blocks, prayerKey, audioUrl, pr
   const token = useRef(0);
   const audio = useRef(null);
   const idxRef = useRef(-1);
+  const skip = useRef(false);
+  const [songNow, setSongNow] = useState(null);
   const cur = items[idx];
 
+  const [blocked, setBlocked] = useState(false);
   useEffect(() => () => stopAll(), []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Opened from a prayer alarm (?autoplay=1): play the parish song, then the prayer.
+  useEffect(() => {
+    const qs = new URLSearchParams(window.location.search);
+    if (qs.get('autoplay') !== '1') return;
+    qs.delete('autoplay');
+    window.history.replaceState(null, '', window.location.pathname + (qs.toString() ? `?${qs}` : ''));
+    const t = setTimeout(() => run(0, true), 500);
+    return () => clearTimeout(t);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function stopAll() {
     token.current++;
@@ -108,7 +122,10 @@ export default function Reader({ title, summary, blocks, prayerKey, audioUrl, pr
       a.onerror = () => reject(new Error('audio'));
       a.src = url;
       a.play().catch(reject);
-      const check = setInterval(() => { if (token.current !== t) { clearInterval(check); a.pause(); resolve(); } }, 200);
+      skip.current = false;
+      const check = setInterval(() => {
+        if (token.current !== t || skip.current) { clearInterval(check); a.pause(); skip.current = false; resolve(); }
+      }, 200);
       a.addEventListener('ended', () => clearInterval(check), { once: true });
     });
   }
@@ -137,15 +154,17 @@ export default function Reader({ title, summary, blocks, prayerKey, audioUrl, pr
   async function run(from, withSong) {
     stopAll();
     const t = token.current;
-    if (withSong && prefs.play_song && parish.song_url) {
-      setState('song');
-      try { await playUrl(parish.song_url, t); } catch {}
+    if (withSong && prefs.play_song && songs.before) {
+      setState('song'); setSongNow(songs.before.title);
+      try { await playUrl(songs.before.url, t); }
+      catch (e) { if (e?.name === 'NotAllowedError') { setBlocked(true); setState('idle'); return; } }
+      setSongNow(null);
       if (token.current !== t) return;
     }
     setState('playing');
     if (audioUrl) { // Human recording replaces the voice for this prayer.
       try { await playUrl(audioUrl, t); } catch {}
-      if (token.current === t) finish();
+      if (token.current === t) await afterHymn(t);
       return;
     }
     let aiOk = ttsOn;
@@ -154,23 +173,46 @@ export default function Reader({ title, summary, blocks, prayerKey, audioUrl, pr
       if (token.current !== t) return;
       idxRef.current = i; setIdx(i);
       const it = items[i];
+      if (it.song) { // hymn between decades
+        if (prefs.play_song && prefs.song_breaks !== false && songs.between) {
+          setState('song'); setSongNow(songs.between.title);
+          try { await playUrl(songs.between.url, t); } catch {}
+          setSongNow(null);
+          if (token.current !== t) return;
+          setState('playing');
+        }
+        continue;
+      }
       if (it.beadKey) setProgress((p) => ({ ...p, [it.beadKey]: it.rep - 1 }));
       document.getElementById(it.group || it.id)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       if (useAI(it)) {
         const nx = items[i + 1];
         if (nx && useAI(nx)) fetch(ttsUrl(nx)).catch(() => {}); // warm the next line
         try { await playUrl(ttsUrl(it), t); }
-        catch { aiOk = false; if (token.current === t) await speakDevice(it.text, t, it.lang); }
+        catch (e) {
+          if (e?.name === 'NotAllowedError') { setBlocked(true); setState('idle'); setIdx(-1); return; }
+          aiOk = false; if (token.current === t) await speakDevice(it.text, t, it.lang);
+        }
       } else await speakDevice(it.text, t, it.lang);
       if (token.current !== t) return;
       if (it.beadKey) setProgress((p) => ({ ...p, [it.beadKey]: it.rep }));
       await new Promise((r) => setTimeout(r, 350));
     }
-    if (token.current === t) finish();
+    if (token.current === t) await afterHymn(t);
   }
 
-  function finish() { setState('idle'); setIdx(-1); idxRef.current = -1; }
+  async function afterHymn(t) {
+    setIdx(-1); idxRef.current = -1;
+    if (prefs.play_song && songs.after) {
+      setState('song'); setSongNow(songs.after.title);
+      try { await playUrl(songs.after.url, t); } catch {}
+      setSongNow(null);
+    }
+    if (token.current === t) finish();
+  }
+  function finish() { setState('idle'); setIdx(-1); idxRef.current = -1; setSongNow(null); }
   function onPlay() {
+    setBlocked(false);
     if (state === 'playing' || state === 'song') { stopAll(); setState('paused'); return; }
     if (state === 'paused') return run(Math.max(0, idxRef.current), false);
     setProgress({});
@@ -204,6 +246,8 @@ export default function Reader({ title, summary, blocks, prayerKey, audioUrl, pr
     switch (b.t) {
       case 'heading': return <div key={b.id} id={b.id} className={`blk h${b.big ? ' big' : ''}${now}`} onClick={click}>{b.v}</div>;
       case 'rubric': return <div key={b.id} id={b.id} className="blk rub">{b.v}</div>;
+      case 'interlude': return (prefs.play_song && prefs.song_breaks !== false && songs.between)
+        ? <div key={b.id} id={b.id} className={`blk rub${now}`}>{'\u266B'} {songs.between.title}</div> : null;
       case 'vr': return <div key={b.id} id={b.id} className={`blk vr${now}`} onClick={click}><div className="v">{b.v}</div><div className="r">{b.r}</div></div>;
       case 'q': return <div key={b.id} id={b.id} className={`blk${now}`} onClick={click}><div className="q">{b.v}</div><div className="a">{b.a}</div></div>;
       case 'group': {
@@ -240,7 +284,7 @@ export default function Reader({ title, summary, blocks, prayerKey, audioUrl, pr
     }
   }
 
-  const status = state === 'song' ? `♫ ${parish.song_title || 'Parish song'}`
+  const status = state === 'song' ? `♫ ${songNow || 'Hymn'}`
     : cur ? (cur.of > 1 ? `${cur.rep} of ${cur.of}` : 'Praying…') : state === 'paused' ? 'Paused' : 'Tap play to listen';
 
   return (
@@ -260,6 +304,11 @@ export default function Reader({ title, summary, blocks, prayerKey, audioUrl, pr
         </div>
       )}
       {audioUrl && <p className="small"><span className="badge">Recorded by the parish</span></p>}
+      {blocked && (
+        <button className="btn gold block" style={{ fontSize: '1.1rem', padding: 16, margin: '6px 0 14px' }} onClick={() => { setBlocked(false); run(0, true); }}>
+          &#9654; Tap to begin praying
+        </button>
+      )}
       <div className={`reader sz-${prefs.text_size || 'md'}`}>{tree.map((b) => renderBlock(b, false))}</div>
 
       <div className="player">
@@ -268,7 +317,7 @@ export default function Reader({ title, summary, blocks, prayerKey, audioUrl, pr
             {state === 'playing' || state === 'song' ? '❚❚' : '▶'}
           </button>
           <div className="meta"><b>{title}</b>{status}</div>
-          {!audioUrl && (
+          {!audioUrl && state !== 'song' && (
             <>
               {lang === 'en' ? (
                 <select value={voice} onChange={(e) => changeVoice(e.target.value)} aria-label="Voice">
@@ -286,6 +335,7 @@ export default function Reader({ title, summary, blocks, prayerKey, audioUrl, pr
               </select>
             </>
           )}
+          {state === 'song' && <button className="x" style={{ fontSize: '.8rem', fontWeight: 600 }} onClick={() => { skip.current = true; }}>Skip &#9197;</button>}
           {state !== 'idle' && <button className="x" onClick={onStop} aria-label="Stop">&#x2715;</button>}
         </div>
       </div>

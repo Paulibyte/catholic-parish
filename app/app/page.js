@@ -7,6 +7,7 @@ import { MYSTERIES } from '@/lib/content/prayers.js';
 import { fileUrl } from '@/lib/storage';
 import { getSetting } from '@/lib/settings';
 import { dioceseProfile, initials } from '@/lib/diocese';
+import AlarmPrompt from '@/components/AlarmPrompt';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,6 +40,8 @@ export default async function AppHome() {
           </div>
         </div>
       </div>
+
+      <AlarmPrompt hasReminders={prefs.reminders.length > 0} />
 
       <div className="section-label">Pray now</div>
       <div className="list">

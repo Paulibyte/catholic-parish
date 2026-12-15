@@ -119,3 +119,11 @@ CREATE INDEX IF NOT EXISTS donations_created ON donations (created_at DESC);
 ALTER TABLE prayers ADD COLUMN IF NOT EXISTS body_la JSONB;        -- Latin version (same block format); NULL = English only
 ALTER TABLE user_prefs ADD COLUMN IF NOT EXISTS prayer_lang TEXT NOT NULL DEFAULT 'en';   -- en | la | both
 ALTER TABLE user_prefs ADD COLUMN IF NOT EXISTS latin_voice TEXT;
+
+-- ---------------- Stage 2.1: hymns before / between decades / after prayers ----------------
+-- prayer_song_* (above) is the hymn BEFORE prayers. A parish without its own uses the diocese default (app_settings 'songs').
+ALTER TABLE parishes ADD COLUMN IF NOT EXISTS prayer_between_path TEXT;
+ALTER TABLE parishes ADD COLUMN IF NOT EXISTS prayer_between_title TEXT;
+ALTER TABLE parishes ADD COLUMN IF NOT EXISTS prayer_after_path TEXT;
+ALTER TABLE parishes ADD COLUMN IF NOT EXISTS prayer_after_title TEXT;
+ALTER TABLE user_prefs ADD COLUMN IF NOT EXISTS song_breaks BOOLEAN NOT NULL DEFAULT TRUE;   -- short hymn between decades

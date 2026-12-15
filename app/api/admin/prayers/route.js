@@ -6,7 +6,7 @@ import { CATEGORIES } from '@/lib/content/prayers.js';
 
 export const dynamic = 'force-dynamic';
 const CATS = new Set([...CATEGORIES.map((c) => c.key), 'parish']);
-const TYPES = new Set(['text', 'heading', 'rubric', 'vr', 'q', 'ref']);
+const TYPES = new Set(['text', 'heading', 'rubric', 'vr', 'q', 'ref', 'interlude']);
 
 function clean(b) {
   const key = String(b.key || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
@@ -18,7 +18,7 @@ function clean(b) {
     for (const f of ['v', 'r', 'a', 'key']) if (x[f]) o[f] = String(x[f]).slice(0, 5000);
     if (x.repeat > 1) o.repeat = Math.min(50, Number(x.repeat));
     return o;
-  }).filter((x) => x.v || x.key);
+  }).filter((x) => x.v || x.key || x.t === 'interlude');
   const body = tidy(b.body);
   const bodyLa = tidy(b.body_la);
   return {

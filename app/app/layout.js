@@ -4,6 +4,7 @@ import TopBar from '@/components/TopBar';
 import BottomNav from '@/components/BottomNav';
 import { brandStyle } from '@/components/brand';
 import LogoutButton from '@/components/LogoutButton';
+import NativeBridge from '@/components/NativeBridge';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,6 +30,7 @@ export default async function AppLayout({ children }) {
       <TopBar parish={ctx.parish} />
       <main className="shell">{children}</main>
       <BottomNav staff={STAFF_ROLES.includes(ctx.role)} />
+      <NativeBridge />
     </div>
   );
 }

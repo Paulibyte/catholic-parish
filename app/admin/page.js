@@ -3,6 +3,7 @@ import { getCurrent } from '@/lib/auth';
 import { fileUrl } from '@/lib/storage';
 import { VOICES, ttsEnabled } from '@/lib/voices';
 import ParishSettings from '@/components/admin/ParishSettings';
+import { getSetting } from '@/lib/settings';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,5 +11,11 @@ export default async function AdminHome() {
   const ctx = await getCurrent();
   if (ctx.role !== 'admin') redirect('/admin/prayers');
   const p = ctx.parish;
-  return <ParishSettings parish={{ ...p, logo_url: fileUrl(p.logo_path), hero_url: fileUrl(p.hero_image_path), song_url: fileUrl(p.prayer_song_path) }} voices={VOICES} ttsOn={ttsEnabled()} />;
+  const d = await getSetting('songs');
+  const hymns = { own: {}, defaults: {} };
+  for (const [slot, col] of [['before', 'prayer_song'], ['between', 'prayer_between'], ['after', 'prayer_after']]) {
+    hymns.own[slot] = p[`${col}_path`] ? { url: fileUrl(p[`${col}_path`]), title: p[`${col}_title`] || 'Hymn' } : null;
+    hymns.defaults[slot] = d[slot] ? { url: fileUrl(d[slot].path), title: d[slot].title } : null;
+  }
+  return <ParishSettings hymns={hymns} parish={{ ...p, logo_url: fileUrl(p.logo_path), hero_url: fileUrl(p.hero_image_path), song_url: fileUrl(p.prayer_song_path) }} voices={VOICES} ttsOn={ttsEnabled()} />;
 }

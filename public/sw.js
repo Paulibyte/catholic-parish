@@ -1,0 +1,102 @@
+// Parish Connect service worker: lets prayers open without data.
+//  - Pages: network first, saved copy when offline
+//  - App code, images: saved copy first
+//  - Voice audio and parish songs: saved copy first (so prayers heard once can be heard offline)
+const PAGES = 'pc-pages-v1';
+const STATIC = 'pc-static-v1';
+const MEDIA = 'pc-media-v1';
+const KEEP = [PAGES, STATIC, MEDIA];
+const MEDIA_LIMIT = 600;
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(PAGES).then((c) => c.add('/offline')).catch(() => {}));
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil((async () => {
+    for (const k of await caches.keys()) if (!KEEP.includes(k)) await caches.delete(k);
+    await self.clients.claim();
+  })());
+});
+
+async function trim(cacheName, max) {
+  const c = await caches.open(cacheName);
+  const keys = await c.keys();
+  for (let i = 0; i < keys.length - max; i++) await c.delete(keys[i]);
+}
+
+async function cacheFirst(req, cacheName, { full = false } = {}) {
+  const c = await caches.open(cacheName);
+  // Audio players ask for byte ranges; we store and serve the whole file instead.
+  const key = full ? new Request(req.url, { credentials: 'same-origin' }) : req;
+  const hit = await c.match(key, { ignoreVary: true });
+  if (hit) return hit;
+  const res = await fetch(key);
+  if (res.ok && res.status === 200) {
+    c.put(key, res.clone()).then(() => cacheName === MEDIA && trim(MEDIA, MEDIA_LIMIT)).catch(() => {});
+  }
+  return res;
+}
+
+async function networkFirstPage(req) {
+  const c = await caches.open(PAGES);
+  try {
+    const res = await fetch(req);
+    if (res.ok && !res.redirected && new URL(req.url).pathname.startsWith('/app')) c.put(req.url, res.clone()).catch(() => {});
+    return res;
+  } catch {
+    return (await c.match(req.url, { ignoreVary: true }))
+      || (await c.match(req.url, { ignoreVary: true, ignoreSearch: true }))
+      || (await c.match('/offline'))
+      || new Response('Offline', { status: 503 });
+  }
+}
+
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  const p = url.pathname;
+  if (p.startsWith('/_next/static/') || p.startsWith('/images/')) return e.respondWith(cacheFirst(req, STATIC));
+  if (p === '/api/tts' || p.startsWith('/api/files/')) {
+    if (p.endsWith('.apk')) return;
+    return e.respondWith(cacheFirst(req, MEDIA, { full: true }));
+  }
+  if (req.mode === 'navigate') return e.respondWith(networkFirstPage(req));
+});
+
+// "Save prayers for offline": fetch and store a list of pages plus the app code they use.
+self.addEventListener('message', (e) => {
+  const msg = e.data || {};
+  if (msg.type === 'clear') {
+    e.waitUntil((async () => {
+      for (const k of await caches.keys()) await caches.delete(k);
+      try { await (await caches.open(PAGES)).add('/offline'); } catch {}
+    })());
+  }
+  if (msg.type !== 'precache' || !Array.isArray(msg.urls)) return;
+  const port = e.ports[0];
+  e.waitUntil((async () => {
+    const pages = await caches.open(PAGES), stat = await caches.open(STATIC);
+    const assets = new Set();
+    let done = 0, failed = 0;
+    for (const u of msg.urls) {
+      try {
+        const res = await fetch(u, { credentials: 'same-origin' });
+        if (!res.ok || res.redirected) throw new Error(String(res.status));
+        const html = await res.clone().text();
+        for (const m of html.matchAll(/\/_next\/static\/[^"'\s)\\]+/g)) assets.add(m[0]);
+        await pages.put(u, res);
+      } catch { failed++; }
+      done++;
+      port?.postMessage({ type: 'progress', done, total: msg.urls.length });
+    }
+    for (const a of assets) {
+      if (await stat.match(a)) continue;
+      try { const r = await fetch(a); if (r.ok) await stat.put(a, r); } catch {}
+    }
+    port?.postMessage({ type: 'finished', done, failed });
+  })());
+});

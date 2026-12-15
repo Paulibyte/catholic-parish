@@ -52,6 +52,18 @@ For online giving, set the **Webhook URL** in your Paystack dashboard (Settings 
 
 Each parish admin can replace the home page picture under **Admin → Parish settings**. The default is the Holy Family picture in `public/images/holy-family.png`.
 
+## Android app, prayer alarms and offline prayer (Stage 2)
+- The Android app is built by GitHub Actions and published from the owner's **Android app** tab. Members download it from `/download`. Full steps are in **`mobile/README-ANDROID.md`**.
+- Prayer alarms ring at members' times even when the app is closed. Tapping one opens the prayer, plays the parish song, then reads the prayer aloud.
+- **Me → Save prayers for offline** keeps every prayer and the Rosary on the phone. Signing out clears them.
+
+## Hymns
+There are three hymn slots: **before prayers**, **between decades** (Rosary and Divine Mercy Chaplet) and **after prayers**.
+- Set diocese-wide defaults under **Platform → Hymns**.
+- Each parish can replace any slot under **Admin → Parish settings → Hymns**.
+- Members can turn hymns off, or just the between-decades hymn, under **Me**, and can skip a hymn while it plays.
+- To change the phone alarm sound, put the audio file in `mobile/alarm-song/` and rebuild the Android app.
+
 ## Latin prayers
 The common prayers come with their traditional Latin text: the Sign of the Cross, Pater Noster, Ave Maria, Gloria Patri, the Creed, the Angelus, Regina Caeli, Salve Regina, the Memorare, Sub Tuum Praesidium, the Rosary prayers, the Divine Mercy Chaplet, Anima Christi, the Act of Contrition, Tantum Ergo, graces and others.
 
