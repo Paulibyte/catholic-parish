@@ -65,7 +65,7 @@ function prepare(blocks, mode) {
         }
       }
       delete out.blocks; delete out.blocks_la;
-    } else if (b.t === 'text') for (let r = 1; r <= rep; r++) push(b.v, r, rep);
+    } else if (b.t === 'text' || b.t === 'scripture') for (let r = 1; r <= rep; r++) push(b.v, r, rep);
     else if (b.t === 'interlude') { if (speak) items.push({ id, song: 'between' }); }
     else if (b.t === 'heading') push(b.v, 1, 1);
     else if (b.t === 'vr') { push(b.v, 1, 1); push(b.r, 1, 1); }
@@ -246,6 +246,11 @@ export default function Reader({ title, summary, blocks, prayerKey, audioUrl, pr
     switch (b.t) {
       case 'heading': return <div key={b.id} id={b.id} className={`blk h${b.big ? ' big' : ''}${now}`} onClick={click}>{b.v}</div>;
       case 'rubric': return <div key={b.id} id={b.id} className="blk rub">{b.v}</div>;
+      case 'scripture': return (
+        <div key={b.id} id={b.id} className={`blk scr${now}`} onClick={click}>
+          {b.verses.map((x) => <span key={x.n}><sup>{x.short}</sup>{x.text} </span>)}
+        </div>
+      );
       case 'interlude': return (prefs.play_song && prefs.song_breaks !== false && songs.between)
         ? <div key={b.id} id={b.id} className={`blk rub${now}`}>{'\u266B'} {songs.between.title}</div> : null;
       case 'vr': return <div key={b.id} id={b.id} className={`blk vr${now}`} onClick={click}><div className="v">{b.v}</div><div className="r">{b.r}</div></div>;

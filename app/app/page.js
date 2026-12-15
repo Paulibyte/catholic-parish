@@ -8,19 +8,26 @@ import { fileUrl } from '@/lib/storage';
 import { getSetting } from '@/lib/settings';
 import { dioceseProfile, initials } from '@/lib/diocese';
 import AlarmPrompt from '@/components/AlarmPrompt';
+import LitBand from '@/components/LitBand';
+import { one } from '@/lib/db';
+import { dayFor, todayISO } from '@/lib/liturgy/today';
 
 export const dynamic = 'force-dynamic';
 
 const COMING = [
   ['\u{1F4F0}', 'News & Announcements'], ['\u{1F56F}', 'Book a Mass'], ['\u{1F4B3}', 'Tithe & AMC'],
   ['\u{1F4AC}', 'Chat with Priest'], ['\u{1F6CD}', 'Parish Shop'], ['\u{1F3DB}', 'Book the Hall'],
-  ['\u{1F3D7}', 'Projects & Donations'], ['\u{1F4D6}', 'Daily Readings'],
+  ['\u{1F3D7}', 'Projects & Donations'],
 ];
 
 export default async function AppHome() {
   const { user, parish } = await getCurrent();
   const [prefs, all, diocese, support] = await Promise.all([getPrefs(user.id), listPrayers(parish.id), dioceseProfile(), getSetting('support')]);
   const heroImg = fileUrl(parish.hero_image_path) || '/images/holy-family.png';
+  const today = todayISO();
+  const lday = dayFor(today);
+  const reflection = await one(`SELECT id, title, author_name, body, audio_path IS NOT NULL AS has_audio FROM reflections
+    WHERE parish_id = $1 AND day = $2 AND status = 'published' ORDER BY id DESC LIMIT 1`, [parish.id, today]);
   const marian = isEasterSeason() ? 'regina-caeli' : 'angelus';
   const mk = todaysMysteryKey();
   const favs = all.filter((p) => prefs.favourites.includes(p.key));
@@ -41,7 +48,24 @@ export default async function AppHome() {
         </div>
       </div>
 
+      <LitBand day={lday} href="/app/today" sub="Today's readings" />
+
+      {reflection && (
+        <Link href={`/app/reflections/${reflection.id}`} className="card" style={{ display: 'block', color: 'var(--ink)' }}>
+          <div className="section-label" style={{ margin: '0 0 4px' }}>Today&rsquo;s reflection{reflection.author_name ? ` \u00B7 ${reflection.author_name}` : ''}{reflection.has_audio ? ' \u00B7 \u266B audio' : ''}</div>
+          <h3 style={{ marginBottom: 4 }}>{reflection.title}</h3>
+          <p className="small muted" style={{ margin: 0 }}>{reflection.body.slice(0, 140)}{reflection.body.length > 140 ? '\u2026' : ''}</p>
+        </Link>
+      )}
+
       <AlarmPrompt hasReminders={prefs.reminders.length > 0} />
+
+      <div className="grid2" style={{ marginBottom: 4 }}>
+        <Link href="/app/bible" className="tile"><div className="i">{'\u{1F4D6}'}</div><div className="n">Holy Bible</div></Link>
+        <Link href="/app/calendar" className="tile"><div className="i">{'\u{1F4C5}'}</div><div className="n">Church calendar</div></Link>
+        <Link href="/app/today" className="tile"><div className="i">{'\u271D'}</div><div className="n">Daily readings</div></Link>
+        <Link href="/app/reflections" className="tile"><div className="i">{'\u{1F56F}'}</div><div className="n">Reflections</div></Link>
+      </div>
 
       <div className="section-label">Pray now</div>
       <div className="list">

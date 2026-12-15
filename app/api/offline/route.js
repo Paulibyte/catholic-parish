@@ -10,7 +10,7 @@ export async function GET() {
   const { ctx, error } = await requireMember();
   if (error) return error;
   const prayers = await listPrayers(ctx.parish.id);
-  const urls = ['/app', '/app/prayers', '/app/rosary', '/app/diocese',
+  const urls = ['/app', '/app/prayers', '/app/rosary', '/app/diocese', '/app/today', '/app/calendar', '/app/bible', '/app/reflections',
     ...MYSTERY_ORDER.map((k) => `/app/rosary/${k}`), '/app/rosary/complete',
     ...prayers.map((p) => `/app/prayers/${p.key}`)];
   return NextResponse.json({ urls });

@@ -11,8 +11,8 @@ export default async function AdminLayout({ children }) {
   const ctx = await getCurrent();
   if (!ctx?.parish || ctx.status !== 'active' || !STAFF_ROLES.includes(ctx.role)) redirect('/app');
   const tabs = ctx.role === 'admin'
-    ? [['/admin', 'Parish settings'], ['/admin/members', 'Members'], ['/admin/prayers', 'Prayers']]
-    : [['/admin/prayers', 'Prayers']];
+    ? [['/admin', 'Parish settings'], ['/admin/members', 'Members'], ['/admin/reflections', 'Reflections'], ['/admin/readings', 'Readings'], ['/admin/prayers', 'Prayers']]
+    : [['/admin/reflections', 'Reflections'], ['/admin/readings', 'Readings'], ['/admin/prayers', 'Prayers']];
   return (
     <div style={brandStyle(ctx.parish)}>
       <TopBar parish={ctx.parish} right={ctx.user.is_super_admin ? <Link href="/super" className="small">Platform</Link> : null} />

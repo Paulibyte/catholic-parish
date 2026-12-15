@@ -57,6 +57,14 @@ Each parish admin can replace the home page picture under **Admin → Parish set
 - Prayer alarms ring at members' times even when the app is closed. Tapping one opens the prayer, plays the parish song, then reads the prayer aloud.
 - **Me → Save prayers for offline** keeps every prayer and the Rosary on the phone. Signing out clears them.
 
+## Daily readings, calendar, Bible and reflections (Stage 3)
+- **Today** shows the day's celebration and liturgical colour, the priest's reflection, and the Mass readings with listening. Members open it from the home page.
+- **Calendar** shows the whole Church year for Nigeria, month by month.
+- **Bible**: the World English Bible, British Edition (with the Catholic books) and the Douay-Rheims, with search.
+- **Admin → Reflections**: priests write the daily reflection and can upload a recording of their own voice.
+- **Admin → Readings**: priests or admins can set different readings for any date, or paste their licensed lectionary text.
+- Data sources and licences are in `data/liturgy/NOTICE.md`.
+
 ## Hymns
 There are three hymn slots: **before prayers**, **between decades** (Rosary and Divine Mercy Chaplet) and **after prayers**.
 - Set diocese-wide defaults under **Platform → Hymns**.

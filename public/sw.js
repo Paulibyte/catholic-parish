@@ -2,14 +2,27 @@
 //  - Pages: network first, saved copy when offline
 //  - App code, images: saved copy first
 //  - Voice audio and parish songs: saved copy first (so prayers heard once can be heard offline)
-const PAGES = 'pc-pages-v1';
+const PAGES = 'pc-pages-v1';  // sw v2: redirect to /offline for unsaved pages
 const STATIC = 'pc-static-v1';
 const MEDIA = 'pc-media-v1';
 const KEEP = [PAGES, STATIC, MEDIA];
 const MEDIA_LIMIT = 600;
 
+// Save the offline page AND the app code it needs, so it can open with no network at all.
+async function saveOfflinePage() {
+  const res = await fetch('/offline', { credentials: 'same-origin' });
+  if (!res.ok) return;
+  const html = await res.clone().text();
+  await (await caches.open(PAGES)).put('/offline', res);
+  const stat = await caches.open(STATIC);
+  for (const m of new Set(html.match(/\/_next\/static\/[^"'\s)\\]+/g) || [])) {
+    if (await stat.match(m)) continue;
+    try { const r = await fetch(m); if (r.ok) await stat.put(m, r); } catch {}
+  }
+}
+
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(PAGES).then((c) => c.add('/offline')).catch(() => {}));
+  e.waitUntil(saveOfflinePage().catch(() => {}));
   self.skipWaiting();
 });
 
@@ -46,10 +59,11 @@ async function networkFirstPage(req) {
     if (res.ok && !res.redirected && new URL(req.url).pathname.startsWith('/app')) c.put(req.url, res.clone()).catch(() => {});
     return res;
   } catch {
-    return (await c.match(req.url, { ignoreVary: true }))
-      || (await c.match(req.url, { ignoreVary: true, ignoreSearch: true }))
-      || (await c.match('/offline'))
-      || new Response('Offline', { status: 503 });
+    const saved = (await c.match(req.url, { ignoreVary: true })) || (await c.match(req.url, { ignoreVary: true, ignoreSearch: true }));
+    if (saved) return saved;
+    // Not saved: send the browser to the offline page itself (serving its HTML under another address breaks the page).
+    if (await c.match('/offline')) return Response.redirect('/offline', 302);
+    return new Response('You are offline.', { status: 503, headers: { 'Content-Type': 'text/plain' } });
   }
 }
 
@@ -73,7 +87,7 @@ self.addEventListener('message', (e) => {
   if (msg.type === 'clear') {
     e.waitUntil((async () => {
       for (const k of await caches.keys()) await caches.delete(k);
-      try { await (await caches.open(PAGES)).add('/offline'); } catch {}
+      try { await saveOfflinePage(); } catch {}
     })());
   }
   if (msg.type !== 'precache' || !Array.isArray(msg.urls)) return;

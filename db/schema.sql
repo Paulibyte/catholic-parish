@@ -127,3 +127,32 @@ ALTER TABLE parishes ADD COLUMN IF NOT EXISTS prayer_between_title TEXT;
 ALTER TABLE parishes ADD COLUMN IF NOT EXISTS prayer_after_path TEXT;
 ALTER TABLE parishes ADD COLUMN IF NOT EXISTS prayer_after_title TEXT;
 ALTER TABLE user_prefs ADD COLUMN IF NOT EXISTS song_breaks BOOLEAN NOT NULL DEFAULT TRUE;   -- short hymn between decades
+
+-- ---------------- Stage 3: daily spiritual life ----------------
+CREATE TABLE IF NOT EXISTS reflections (
+  id          SERIAL PRIMARY KEY,
+  parish_id   INT NOT NULL REFERENCES parishes(id) ON DELETE CASCADE,
+  day         DATE NOT NULL,                 -- the day it is for
+  title       TEXT NOT NULL,
+  scripture   TEXT,                          -- e.g. "Matthew 21:28-32"
+  body        TEXT NOT NULL,
+  audio_path  TEXT,                          -- the priest's own recording (optional)
+  author_id   INT REFERENCES users(id) ON DELETE SET NULL,
+  author_name TEXT,
+  status      TEXT NOT NULL DEFAULT 'published' CHECK (status IN ('draft','published')),
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS reflections_parish_day ON reflections (parish_id, day DESC);
+
+-- Readings entered by the parish for a date (proper feasts, or licensed text the parish may use)
+CREATE TABLE IF NOT EXISTS readings_overrides (
+  parish_id  INT NOT NULL REFERENCES parishes(id) ON DELETE CASCADE,
+  day        DATE NOT NULL,
+  note       TEXT,
+  items      JSONB NOT NULL,                 -- [{label, ref, text?}]
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (parish_id, day)
+);
+
+ALTER TABLE user_prefs ADD COLUMN IF NOT EXISTS bible_translation TEXT NOT NULL DEFAULT 'web';

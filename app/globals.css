@@ -143,3 +143,21 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .reader .trans .vr .v::before, .reader .trans .vr .r::before { color: var(--muted); }
 .reader .la-name { font-style: italic; text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--brand); margin-left: 4px; }
 .reader .la-name::before { content: '\00B7  '; color: var(--muted); }
+
+/* Scripture */
+.reader .scr sup { font-family: var(--sans); font-size: .58em; color: var(--brand); font-weight: 700; margin-right: 2px; vertical-align: super; }
+.litband { display: flex; align-items: center; gap: 10px; border-radius: var(--radius); padding: 12px 14px; margin-bottom: 14px; background: var(--card); border: 1px solid var(--line); color: var(--ink); }
+.litband .sw { width: 14px; align-self: stretch; border-radius: 8px; flex: none; border: 1px solid rgba(0,0,0,.08); }
+.litband .t { font-family: var(--serif); font-weight: 700; line-height: 1.25; }
+.litband .s { font-size: .78rem; color: var(--muted); }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal .h { text-align: center; font-size: .7rem; color: var(--muted); font-weight: 600; padding: 4px 0; }
+.cal a { background: var(--card); border: 1px solid var(--line); border-radius: 10px; min-height: 64px; padding: 4px; color: var(--ink); display: flex; flex-direction: column; gap: 3px; overflow: hidden; }
+.cal a.today { outline: 2px solid var(--brand); }
+.cal a .n { font-size: .8rem; font-weight: 700; display: flex; align-items: center; gap: 4px; }
+.cal a .dot { width: 9px; height: 9px; border-radius: 50%; border: 1px solid rgba(0,0,0,.15); }
+.cal a .c { font-size: .6rem; line-height: 1.15; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.cal a.solemn .c { color: var(--ink); font-weight: 700; }
+.tabs { display: flex; gap: 6px; overflow-x: auto; margin: 6px 0 12px; padding-bottom: 4px; }
+.tabs .chip { white-space: nowrap; flex: none; }
+.prose p { margin: 0 0 .9em; }
