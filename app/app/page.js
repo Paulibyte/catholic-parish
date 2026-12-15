@@ -11,11 +11,12 @@ import AlarmPrompt from '@/components/AlarmPrompt';
 import LitBand from '@/components/LitBand';
 import { one } from '@/lib/db';
 import { dayFor, todayISO } from '@/lib/liturgy/today';
+import { feed, KIND_LABEL } from '@/lib/posts';
 
 export const dynamic = 'force-dynamic';
 
 const COMING = [
-  ['\u{1F4F0}', 'News & Announcements'], ['\u{1F56F}', 'Book a Mass'], ['\u{1F4B3}', 'Tithe & AMC'],
+['\u{1F56F}', 'Book a Mass'], ['\u{1F4B3}', 'Tithe & AMC'],
   ['\u{1F4AC}', 'Chat with Priest'], ['\u{1F6CD}', 'Parish Shop'], ['\u{1F3DB}', 'Book the Hall'],
   ['\u{1F3D7}', 'Projects & Donations'],
 ];
@@ -26,6 +27,7 @@ export default async function AppHome() {
   const heroImg = fileUrl(parish.hero_image_path) || '/images/holy-family.png';
   const today = todayISO();
   const lday = dayFor(today);
+  const news = (await feed(parish.id, { limit: 3 }));
   const reflection = await one(`SELECT id, title, author_name, body, audio_path IS NOT NULL AS has_audio FROM reflections
     WHERE parish_id = $1 AND day = $2 AND status = 'published' ORDER BY id DESC LIMIT 1`, [parish.id, today]);
   const marian = isEasterSeason() ? 'regina-caeli' : 'angelus';
@@ -57,6 +59,19 @@ export default async function AppHome() {
           <p className="small muted" style={{ margin: 0 }}>{reflection.body.slice(0, 140)}{reflection.body.length > 140 ? '\u2026' : ''}</p>
         </Link>
       )}
+
+      {news.length > 0 && <>
+        <div className="section-label" style={{ display: 'flex' }}><span style={{ flex: 1 }}>Parish news</span><Link href="/app/news" style={{ textTransform: 'none', letterSpacing: 0 }}>See all &rsaquo;</Link></div>
+        <div className="list">
+          {news.map((p) => (
+            <Link key={p.id} href={`/app/news/${p.id}`}>
+              <span>{p.pinned ? '\u{1F4CC}' : '\u{1F4E2}'}</span>
+              <div className="grow"><b>{p.title}</b><div className="small muted">{KIND_LABEL[p.kind]}{p.pdf_path ? ' \u00B7 PDF' : ''}{p.images.length ? ' \u00B7 Photo' : ''}</div></div>
+              <span className="chev">&rsaquo;</span>
+            </Link>
+          ))}
+        </div>
+      </>}
 
       <AlarmPrompt hasReminders={prefs.reminders.length > 0} />
 

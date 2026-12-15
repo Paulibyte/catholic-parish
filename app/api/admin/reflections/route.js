@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { one } from '@/lib/db';
 import { jsonError, requireMember } from '@/lib/auth';
+import { kickJobs } from '@/lib/jobs';
 
 export const dynamic = 'force-dynamic';
 const ROLES = ['admin', 'priest'];
@@ -20,6 +21,7 @@ export async function POST(req) {
                  WHERE id=$8 AND parish_id=$9 RETURNING id`, [...vals, b.id, ctx.parish.id])
     : await one(`INSERT INTO reflections (day, title, scripture, body, audio_path, author_name, status, parish_id, author_id)
                  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`, [...vals, ctx.parish.id, ctx.user.id]);
+  if (row) kickJobs();
   return row ? NextResponse.json(row) : jsonError('Not found', 404);
 }
 

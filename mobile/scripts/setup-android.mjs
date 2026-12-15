@@ -29,23 +29,37 @@ const alarmFile = `prayer_alarm${path.extname(alarmSrc).toLowerCase()}`;
 // The web app reads this tag from the user agent to know it runs inside the app, and which alarm sound
 // is built in (Android keeps a channel's sound forever, so a new sound needs a new channel).
 const alarmTag = crypto.createHash('sha1').update(fs.readFileSync(alarmSrc)).digest('hex').slice(0, 8);
+// Firebase (parish notifications while the app is closed): mobile/google-services.json or the GOOGLE_SERVICES_JSON env var.
+const gsJson = process.env.GOOGLE_SERVICES_JSON || (fs.existsSync('google-services.json') ? fs.readFileSync('google-services.json', 'utf8') : '');
+let fcm = false;
+if (gsJson.trim()) {
+  const gs = JSON.parse(gsJson);
+  const pkg = gs.client?.map((c) => c.client_info?.android_client_info?.package_name) || [];
+  if (!pkg.includes(cfg.appId)) throw new Error(`google-services.json is for ${pkg.join(', ')}, but this app id is ${cfg.appId}. Add an Android app with id ${cfg.appId} in Firebase.`);
+  fcm = true;
+}
+console.log(`Firebase notifications: ${fcm ? 'ON' : 'off (no google-services.json)'}`);
 console.log(`Alarm sound: ${alarmSrc} (${alarmTag})`);
 
 fs.writeFileSync('capacitor.config.json', JSON.stringify({
   appId: cfg.appId,
   appName: cfg.appName,
   webDir: 'www',
-  appendUserAgent: `ParishConnectApp/1 alarm/${alarmTag}`,
+  appendUserAgent: `ParishConnectApp/1 alarm/${alarmTag}${fcm ? ' fcm/1' : ''}`,
   server: { url: cfg.url, errorPath: 'error.html', androidScheme: 'https' },
   android: { backgroundColor: cfg.themeColor },
   plugins: {
     LocalNotifications: { smallIcon: 'ic_stat_cross', iconColor: cfg.themeColor, sound: alarmFile },
+    PushNotifications: { presentationOptions: ['badge', 'sound', 'alert'] },
     SplashScreen: { backgroundColor: cfg.themeColor },
   },
 }, null, 2));
 console.log(`App: ${cfg.appName} (${cfg.appId}) -> ${cfg.url}`);
 
 if (!fs.existsSync('android')) run('npx cap add android');
+
+if (fcm) fs.writeFileSync('android/app/google-services.json', gsJson);
+else if (fs.existsSync('android/app/google-services.json')) fs.unlinkSync('android/app/google-services.json');
 
 const res = 'android/app/src/main/res';
 fs.mkdirSync(path.join(res, 'drawable'), { recursive: true });

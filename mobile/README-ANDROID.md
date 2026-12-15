@@ -34,6 +34,15 @@ Copy the long line that `base64` prints. Then in GitHub, open the repo → **Set
 
 Back up `~/parish-key/release.p12` and its password somewhere safe, for example on a flash drive. Never commit it to Git.
 
+## Optional: phone notifications for parish news (Firebase)
+1. Go to console.firebase.google.com and create a free project.
+2. Add an **Android app** with package name `com.jobtins.parishconnect`, then download `google-services.json`.
+3. In GitHub, add a secret named `GOOGLE_SERVICES_JSON` and paste the whole file's contents into it.
+4. In Firebase, go to Project settings → Service accounts → **Generate new private key**. Paste that file's contents into the app under **Platform → Notifications**.
+5. Rebuild the app (step 2 below).
+
+Without Firebase, the app still shows news in its bell, but the phone won't ring for news while the app is closed. Prayer alarms always work, because they don't depend on Firebase.
+
 ## 2. Build the app
 
 1. In GitHub, open the repo → **Actions → Build Android app → Run workflow**.

@@ -40,6 +40,7 @@ jobs:
 
       - name: Prepare Android project
         env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
           APP_URL: ${{ inputs.app_url }}
           APP_VERSION: ${{ inputs.version }}
           APP_VERSION_CODE: ${{ github.run_number }}

@@ -18,6 +18,7 @@ npm run db:migrate              # creates tables (safe to re-run)
 npm run db:seed                 # prayer library + your platform-owner login + Holy Trinity Awaka
 npm run build
 pm2 start npm --name parish -- start      # listens on port 3030
+pm2 start scripts/worker.mjs --name parish-worker   # sends notifications (scheduled posts, 6 am reflection)
 ```
 
 Point Nginx (e.g. `parish.jobtins.com`) at `http://127.0.0.1:3030`. Set `client_max_body_size 30M;` so song and recording uploads fit, then add SSL with certbot.
@@ -56,6 +57,12 @@ Each parish admin can replace the home page picture under **Admin → Parish set
 - The Android app is built by GitHub Actions and published from the owner's **Android app** tab. Members download it from `/download`. Full steps are in **`mobile/README-ANDROID.md`**.
 - Prayer alarms ring at members' times even when the app is closed. Tapping one opens the prayer, plays the parish song, then reads the prayer aloud.
 - **Me → Save prayers for offline** keeps every prayer and the Rosary on the phone. Signing out clears them.
+
+## News and notifications (Stage 4)
+- **Admin → News**: post announcements, news, bulletins and events, each with text, photos or flyers, and a PDF. Posts can be pinned, scheduled and set to expire.
+- Members see posts on the home page and under **News**, with a bell at the top for new items.
+- **Phone notifications** for news and the day's reflection (sent at 6 am) need the **worker** process running: `pm2 start scripts/worker.mjs --name parish-worker`.
+- **Browser notifications** work without setup. **Android app notifications** need Firebase: see **Platform → Notifications**, then add the `GOOGLE_SERVICES_JSON` secret in GitHub and rebuild the app.
 
 ## Daily readings, calendar, Bible and reflections (Stage 3)
 - **Today** shows the day's celebration and liturgical colour, the priest's reflection, and the Mass readings with listening. Members open it from the home page.

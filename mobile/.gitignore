@@ -4,3 +4,4 @@ capacitor.config.json
 *.keystore
 *.jks
 *.p12
+google-services.json

@@ -9,12 +9,12 @@ export const dynamic = 'force-dynamic';
 export async function POST(req) {
   const fd = await req.formData();
   const kind = fd.get('kind');
-  const { ctx, error } = await requireMember({ roles: kind === 'audio' ? ['admin', 'priest'] : ['admin'] });
+  const { ctx, error } = await requireMember({ roles: ['audio', 'post-image', 'pdf'].includes(kind) ? ['admin', 'priest'] : ['admin'] });
   if (error) return error;
   const file = fd.get('file');
   if (!file || typeof file === 'string') return jsonError('Choose a file to upload.');
   let rel;
-  const storeKind = kind === 'hero' ? 'image' : kind.startsWith('song') ? 'song' : kind;
+  const storeKind = kind === 'hero' || kind === 'post-image' ? 'image' : kind.startsWith('song') ? 'song' : kind;
   try { rel = await saveUpload(ctx.parish.id, storeKind, file); } catch (e) { return jsonError(e.message); }
 
   if (kind === 'logo') await one('UPDATE parishes SET logo_path = $1 WHERE id = $2', [rel, ctx.parish.id]);

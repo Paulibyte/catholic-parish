@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { api } from './api';
 import { isNativeApp, notificationStatus, openExactAlarmSettings, requestNotifications, syncReminders } from './native';
 import OfflineSaver from './OfflineSaver';
+import PushToggle from './PushToggle';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const EXTRAS = [['opening', 'Opening versicles (Thou, O Lord, wilt open my lips)'], ['memorare', 'The Memorare at the end'], ['st-michael', 'Prayer to St Michael at the end']];
@@ -143,6 +144,13 @@ export default function PrefsForm({ initial, voices, latinVoices, ttsOn, default
           ))}
           <button className="chip" onClick={() => add({ prayer_key: 'angelus', label: 'The Angelus', time: '07:00' })}>+ Custom</button>
         </div>
+      </div>
+      <div className="card">
+        <h3>Parish notifications</h3>
+        <PushToggle />
+        <label className="check"><input type="checkbox" checked={p.notify_news !== false} onChange={(e) => save({ notify_news: e.target.checked })} /> News and announcements</label>
+        <label className="check"><input type="checkbox" checked={p.notify_reflections !== false} onChange={(e) => save({ notify_reflections: e.target.checked })} /> Today&rsquo;s reflection (around 6 am)</label>
+        <p className="small muted">Everything also appears in the bell at the top of the app.</p>
       </div>
       <OfflineSaver />
       {msg && <div className="okmsg" style={{ position: 'fixed', top: 60, right: 16, background: '#fff', padding: '6px 12px', borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,.15)' }}>{msg}</div>}

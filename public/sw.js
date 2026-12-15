@@ -114,3 +114,22 @@ self.addEventListener('message', (e) => {
     port?.postMessage({ type: 'finished', done, failed });
   })());
 });
+
+// ---- Notifications (web push) ----
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { title: e.data && e.data.text() }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Parish Connect', {
+    body: d.body || '', icon: '/images/icon-192.png', badge: '/images/icon-192.png', tag: d.tag, renotify: Boolean(d.tag), data: { url: d.url || '/app' },
+  }));
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || '/app', self.location.origin).href;
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const w of wins) if (new URL(w.url).origin === self.location.origin) { await w.focus(); return w.navigate(url); }
+    return self.clients.openWindow(url);
+  })());
+});

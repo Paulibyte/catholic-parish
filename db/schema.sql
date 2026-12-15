@@ -156,3 +156,59 @@ CREATE TABLE IF NOT EXISTS readings_overrides (
 );
 
 ALTER TABLE user_prefs ADD COLUMN IF NOT EXISTS bible_translation TEXT NOT NULL DEFAULT 'web';
+
+-- ---------------- Stage 4: news, announcements, notifications ----------------
+CREATE TABLE IF NOT EXISTS posts (
+  id           SERIAL PRIMARY KEY,
+  parish_id    INT NOT NULL REFERENCES parishes(id) ON DELETE CASCADE,
+  kind         TEXT NOT NULL DEFAULT 'announcement' CHECK (kind IN ('announcement','news','bulletin','event')),
+  title        TEXT NOT NULL,
+  body         TEXT NOT NULL DEFAULT '',
+  images       JSONB NOT NULL DEFAULT '[]',     -- stored paths of pictures / flyers
+  pdf_path     TEXT,                            -- bulletin or document
+  pinned       BOOLEAN NOT NULL DEFAULT FALSE,
+  publish_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  expires_at   TIMESTAMPTZ,
+  status       TEXT NOT NULL DEFAULT 'published' CHECK (status IN ('draft','published')),
+  notify       BOOLEAN NOT NULL DEFAULT TRUE,   -- send a notification when it goes live
+  notified_at  TIMESTAMPTZ,
+  author_id    INT REFERENCES users(id) ON DELETE SET NULL,
+  author_name  TEXT,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS posts_feed ON posts (parish_id, publish_at DESC);
+
+-- In-app notifications (the bell). user_id NULL = everyone in the parish.
+CREATE TABLE IF NOT EXISTS notifications (
+  id          SERIAL PRIMARY KEY,
+  parish_id   INT NOT NULL REFERENCES parishes(id) ON DELETE CASCADE,
+  user_id     INT REFERENCES users(id) ON DELETE CASCADE,
+  topic       TEXT NOT NULL DEFAULT 'news',      -- news | reflection | general
+  title       TEXT NOT NULL,
+  body        TEXT,
+  url         TEXT,
+  ref         TEXT UNIQUE,                       -- e.g. post:12, reflection:7 (prevents duplicates)
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  pushed_at   TIMESTAMPTZ                        -- when phone/browser notifications were sent
+);
+CREATE INDEX IF NOT EXISTS notifications_parish ON notifications (parish_id, created_at DESC);
+
+-- Phones and browsers that receive notifications
+CREATE TABLE IF NOT EXISTS push_devices (
+  id          SERIAL PRIMARY KEY,
+  user_id     INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  parish_id   INT NOT NULL REFERENCES parishes(id) ON DELETE CASCADE,
+  kind        TEXT NOT NULL CHECK (kind IN ('webpush','fcm')),
+  token       TEXT UNIQUE NOT NULL,               -- web push endpoint, or FCM registration token
+  keys        JSONB,                              -- web push p256dh/auth
+  user_agent  TEXT,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_ok_at  TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS push_devices_parish ON push_devices (parish_id);
+
+ALTER TABLE reflections ADD COLUMN IF NOT EXISTS notified_at TIMESTAMPTZ;
+ALTER TABLE user_prefs ADD COLUMN IF NOT EXISTS notifications_seen_at TIMESTAMPTZ NOT NULL DEFAULT now();
+ALTER TABLE user_prefs ADD COLUMN IF NOT EXISTS notify_news BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE user_prefs ADD COLUMN IF NOT EXISTS notify_reflections BOOLEAN NOT NULL DEFAULT TRUE;

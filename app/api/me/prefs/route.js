@@ -29,6 +29,8 @@ export async function PUT(req) {
   if ('text_size' in body) next.text_size = ['sm', 'md', 'lg', 'xl'].includes(body.text_size) ? body.text_size : 'md';
   if ('play_song' in body) next.play_song = Boolean(body.play_song);
   if ('song_breaks' in body) next.song_breaks = Boolean(body.song_breaks);
+  if ('notify_news' in body) next.notify_news = Boolean(body.notify_news);
+  if ('notify_reflections' in body) next.notify_reflections = Boolean(body.notify_reflections);
   if ('bible_translation' in body) next.bible_translation = ['web', 'dra'].includes(body.bible_translation) ? body.bible_translation : 'web';
   if ('rosary_extras' in body) next.rosary_extras = (body.rosary_extras || []).filter((x) => ['opening', 'memorare', 'st-michael'].includes(x));
   if ('favourite' in body) {
@@ -48,12 +50,12 @@ export async function PUT(req) {
   }
 
   const row = await one(
-    `INSERT INTO user_prefs (user_id, voice, rate, text_size, play_song, favourites, hidden, rosary_extras, reminders, prayer_lang, latin_voice, song_breaks, bible_translation, updated_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13, now())
+    `INSERT INTO user_prefs (user_id, voice, rate, text_size, play_song, favourites, hidden, rosary_extras, reminders, prayer_lang, latin_voice, song_breaks, bible_translation, notify_news, notify_reflections, updated_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15, now())
      ON CONFLICT (user_id) DO UPDATE SET voice=$2, rate=$3, text_size=$4, play_song=$5, favourites=$6, hidden=$7,
-       rosary_extras=$8, reminders=$9, prayer_lang=$10, latin_voice=$11, song_breaks=$12, bible_translation=$13, updated_at=now()
+       rosary_extras=$8, reminders=$9, prayer_lang=$10, latin_voice=$11, song_breaks=$12, bible_translation=$13, notify_news=$14, notify_reflections=$15, updated_at=now()
      RETURNING *`,
-    [ctx.user.id, next.voice, next.rate, next.text_size, next.play_song, next.favourites, next.hidden, next.rosary_extras, JSON.stringify(next.reminders), next.prayer_lang, next.latin_voice, next.song_breaks, next.bible_translation]
+    [ctx.user.id, next.voice, next.rate, next.text_size, next.play_song, next.favourites, next.hidden, next.rosary_extras, JSON.stringify(next.reminders), next.prayer_lang, next.latin_voice, next.song_breaks, next.bible_translation, next.notify_news, next.notify_reflections]
   );
   return NextResponse.json({ ...row, rate: Number(row.rate) });
 }
