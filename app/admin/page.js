@@ -9,6 +9,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function AdminHome() {
   const ctx = await getCurrent();
+  if (!['admin', 'priest', 'finance'].includes(ctx.role) && !ctx.user.is_super_admin) redirect('/app');
   if (ctx.role === 'finance') redirect('/admin/giving');
   if (ctx.role !== 'admin') redirect('/admin/reflections');
   const p = ctx.parish;

@@ -9,7 +9,7 @@ const local = (d) => (d ? new Date(new Date(d).getTime() + 3600e3).toISOString()
 
 export default async function EditPost({ searchParams }) {
   const ctx = await getCurrent();
-  if (ctx.role === 'finance') redirect('/admin/giving');
+  if (!['admin', 'priest'].includes(ctx.role) && !ctx.user.is_super_admin) redirect(ctx.role === 'finance' ? '/admin/giving' : '/app');
   const p = searchParams.id ? await one('SELECT * FROM posts WHERE id = $1 AND parish_id = $2', [Number(searchParams.id) || 0, ctx.parish.id]) : null;
   return <PostEditor initial={p ? {
     id: p.id, kind: p.kind, title: p.title, body: p.body, images: p.images.map((x) => ({ path: x, url: fileUrl(x) })), pdf_path: p.pdf_path, pdf_url: fileUrl(p.pdf_path),

@@ -1,3 +1,4 @@
+import { requireSuperPage } from '@/lib/auth';
 import { q } from '@/lib/db';
 import { getSetting } from '@/lib/settings';
 import FcmSetup from '@/components/admin/FcmSetup';
@@ -5,6 +6,7 @@ import FcmSetup from '@/components/admin/FcmSetup';
 export const dynamic = 'force-dynamic';
 
 export default async function SuperNotifications() {
+  await requireSuperPage();
   const [fcm, counts] = await Promise.all([
     getSetting('fcm'),
     q(`SELECT kind, COUNT(*)::int AS n FROM push_devices GROUP BY kind`),

@@ -182,3 +182,19 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: .9rem; }
   .shell, .page { padding: 0 !important; max-width: none; }
   .receipt { border: 1px solid #999; box-shadow: none; }
 }
+
+/* Hall availability calendar */
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 6px; }
+.hallcal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.hallcal .dow { text-align: center; font-size: .72rem; color: var(--muted); padding: 2px 0; }
+.hallcal .day { aspect-ratio: 1; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-size: .9rem; cursor: pointer; padding: 0; }
+.hallcal .day.free { background: #eef7ee; border-color: #cfe5cf; }
+.hallcal .day.morning, .hallcal .day.evening { background: linear-gradient(135deg, #eef7ee 50%, #f6dfc8 50%); }
+.hallcal .day.booked, .hallcal .day.blocked { background: #f2e3e3; color: #a99; cursor: not-allowed; text-decoration: line-through; }
+.hallcal .day.off { background: transparent; color: #ccc; border-color: transparent; cursor: default; }
+.hallcal .day.sel { outline: 3px solid var(--brand); outline-offset: 1px; font-weight: 700; }
+.hallcal-key { display: flex; gap: 6px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+.hallcal-key .k { width: 14px; height: 14px; border-radius: 4px; display: inline-block; border: 1px solid var(--line); margin-left: 6px; }
+.hallcal-key .k.free { background: #eef7ee; } .hallcal-key .k.morning { background: linear-gradient(135deg, #eef7ee 50%, #f6dfc8 50%); } .hallcal-key .k.booked { background: #f2e3e3; }
+.intent-sheet h3 { margin: 18px 0 6px; } .intent-sheet ol { margin: 0; padding-left: 22px; } .intent-sheet li { margin: 4px 0; }
+@media print { .intent-sheet { font-size: 13pt; } .intent-sheet .tile, .intent-sheet .chip { display: none; } }

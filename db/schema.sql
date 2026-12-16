@@ -274,3 +274,113 @@ CREATE TABLE IF NOT EXISTS gifts (
 );
 CREATE INDEX IF NOT EXISTS gifts_parish ON gifts (parish_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS gifts_user ON gifts (user_id, created_at DESC);
+
+-- ============ Stage 6: Bookings ============
+-- Payments for bookings reuse the gifts table (same receipts, same finance queue).
+ALTER TABLE gifts ADD COLUMN IF NOT EXISTS purpose    TEXT;   -- NULL = giving | 'intention' | 'hall'
+ALTER TABLE gifts ADD COLUMN IF NOT EXISTS purpose_id INT;
+CREATE INDEX IF NOT EXISTS gifts_purpose ON gifts (purpose, purpose_id) WHERE purpose IS NOT NULL;
+
+ALTER TABLE parishes ADD COLUMN IF NOT EXISTS booking_settings JSONB NOT NULL DEFAULT '{}'::jsonb;
+
+-- Regular Mass times; members book intentions against these.
+CREATE TABLE IF NOT EXISTS mass_times (
+  id             SERIAL PRIMARY KEY,
+  parish_id      INT NOT NULL REFERENCES parishes(id) ON DELETE CASCADE,
+  weekday        SMALLINT NOT NULL CHECK (weekday BETWEEN 0 AND 6),   -- 0 = Sunday
+  time           TEXT NOT NULL CHECK (time ~ '^[0-2][0-9]:[0-5][0-9]$'),
+  label          TEXT,                       -- e.g. "1st Mass", "Igbo Mass", "Children's Mass"
+  max_intentions INT,                        -- NULL = no limit
+  active         BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE INDEX IF NOT EXISTS mass_times_parish ON mass_times (parish_id, weekday, time);
+
+CREATE TABLE IF NOT EXISTS intention_types (
+  id           SERIAL PRIMARY KEY,
+  parish_id    INT NOT NULL REFERENCES parishes(id) ON DELETE CASCADE,
+  name         TEXT NOT NULL,
+  stipend_kobo BIGINT NOT NULL DEFAULT 0,    -- minimum offering; 0 = free
+  description  TEXT,
+  active       BOOLEAN NOT NULL DEFAULT TRUE,
+  sort_order   INT NOT NULL DEFAULT 100
+);
+
+CREATE TABLE IF NOT EXISTS mass_intentions (
+  id           SERIAL PRIMARY KEY,
+  parish_id    INT NOT NULL REFERENCES parishes(id) ON DELETE CASCADE,
+  user_id      INT REFERENCES users(id) ON DELETE SET NULL,
+  type_id      INT REFERENCES intention_types(id) ON DELETE SET NULL,
+  type_name    TEXT NOT NULL,
+  mass_date    DATE NOT NULL,
+  mass_time    TEXT NOT NULL,
+  mass_label   TEXT,
+  intention    TEXT NOT NULL,                -- "For the repose of the soul of ..."
+  requested_by TEXT NOT NULL,
+  phone        TEXT,
+  amount_kobo  BIGINT NOT NULL DEFAULT 0,
+  status       TEXT NOT NULL DEFAULT 'unpaid' CHECK (status IN ('unpaid','awaiting','booked','read','cancelled')),
+  recorded_by  INT REFERENCES users(id) ON DELETE SET NULL,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS mass_intentions_day ON mass_intentions (parish_id, mass_date, mass_time);
+CREATE INDEX IF NOT EXISTS mass_intentions_user ON mass_intentions (user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS prayer_requests (
+  id         SERIAL PRIMARY KEY,
+  parish_id  INT NOT NULL REFERENCES parishes(id) ON DELETE CASCADE,
+  user_id    INT REFERENCES users(id) ON DELETE SET NULL,
+  name       TEXT NOT NULL,
+  request    TEXT NOT NULL,
+  anonymous  BOOLEAN NOT NULL DEFAULT FALSE,   -- read out without the name
+  status     TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new','prayed','archived')),
+  prayed_at  TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS prayer_requests_parish ON prayer_requests (parish_id, status, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS halls (
+  id                SERIAL PRIMARY KEY,
+  parish_id         INT NOT NULL REFERENCES parishes(id) ON DELETE CASCADE,
+  name              TEXT NOT NULL,
+  capacity          INT,
+  description       TEXT,
+  photo_path        TEXT,
+  price_full_kobo   BIGINT,
+  price_half_kobo   BIGINT,
+  deposit_kobo      BIGINT,                  -- amount that secures the date
+  rules             TEXT,
+  active            BOOLEAN NOT NULL DEFAULT TRUE,
+  sort_order        INT NOT NULL DEFAULT 100
+);
+
+CREATE TABLE IF NOT EXISTS hall_bookings (
+  id            SERIAL PRIMARY KEY,
+  parish_id     INT NOT NULL REFERENCES parishes(id) ON DELETE CASCADE,
+  hall_id       INT NOT NULL REFERENCES halls(id) ON DELETE CASCADE,
+  user_id       INT REFERENCES users(id) ON DELETE SET NULL,
+  event_date    DATE NOT NULL,
+  slot          TEXT NOT NULL CHECK (slot IN ('full','morning','evening')),
+  event_type    TEXT NOT NULL,
+  title         TEXT,
+  guests        INT,
+  contact_name  TEXT NOT NULL,
+  contact_phone TEXT,
+  notes         TEXT,
+  status        TEXT NOT NULL DEFAULT 'requested' CHECK (status IN ('requested','approved','confirmed','rejected','cancelled','completed')),
+  price_kobo    BIGINT,
+  deposit_kobo  BIGINT,
+  admin_note    TEXT,
+  decided_by    INT REFERENCES users(id) ON DELETE SET NULL,
+  decided_at    TIMESTAMPTZ,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS hall_bookings_day ON hall_bookings (hall_id, event_date);
+
+CREATE TABLE IF NOT EXISTS hall_blocks (
+  id         SERIAL PRIMARY KEY,
+  parish_id  INT NOT NULL REFERENCES parishes(id) ON DELETE CASCADE,
+  hall_id    INT REFERENCES halls(id) ON DELETE CASCADE,   -- NULL = every hall
+  day        DATE NOT NULL,
+  reason     TEXT
+);
+CREATE INDEX IF NOT EXISTS hall_blocks_day ON hall_blocks (parish_id, day);

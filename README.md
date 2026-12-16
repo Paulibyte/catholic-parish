@@ -58,6 +58,14 @@ Each parish admin can replace the home page picture under **Admin → Parish set
 - Prayer alarms ring at members' times even when the app is closed. Tapping one opens the prayer, plays the parish song, then reads the prayer aloud.
 - **Me → Save prayers for offline** keeps every prayer and the Rosary on the phone. Signing out clears them.
 
+## Bookings (Stage 6)
+Priests and the Parish Admin manage bookings under **Admin → Bookings**.
+- **Setup**: Mass times (with an optional limit of intentions per Mass), kinds of intention and their stipends, halls (photo, prices, deposit, rules), closed dates, cut-off hours, and which bank account stipends and hall fees go into. Typical Mass times and intention kinds are created for you; edit them to match the parish.
+- **Mass intentions**: members choose the kind, day and Mass, write the intention and pay the stipend (Paystack or transfer). The **Mass intentions** tab lists each day's intentions by Mass, with **Print for the altar**. Intentions brought to the office can be added there with a receipt.
+- **Prayer requests**: members send requests; mark them prayed for, or print the list.
+- **Hall**: members pick a free date on the calendar and send a request. Approve it with the price and deposit (or decline). The member then pays the deposit in the app, which confirms the date, and pays the balance later. Payments made at the office can be recorded on the booking.
+- Stipend and hall payments go through the same Giving system: transfers appear in **Admin → Giving** for the finance team to confirm, and every payment gets a numbered receipt.
+
 ## Tithe & Giving (Stage 5)
 Money goes straight to **each parish's own** bank accounts and Paystack account, never through the platform.
 - **Admin → Giving → Setup**: add the parish bank account(s) and edit the funds. Tithe (monthly), AMC (yearly; set the amount, e.g. N5,000), Thanksgiving offering and Building fund are created automatically. Any fund can pay into a different account.

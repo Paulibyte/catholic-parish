@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function AdminNews() {
   const ctx = await getCurrent();
-  if (ctx.role === 'finance') redirect('/admin/giving');
+  if (!['admin', 'priest'].includes(ctx.role) && !ctx.user.is_super_admin) redirect(ctx.role === 'finance' ? '/admin/giving' : '/app');
   const rows = await q(`SELECT id, kind, title, status, pinned, publish_at, expires_at, notify, notified_at,
       (publish_at > now()) AS scheduled, (expires_at IS NOT NULL AND expires_at <= now()) AS expired
     FROM posts WHERE parish_id = $1 ORDER BY publish_at DESC LIMIT 200`, [ctx.parish.id]);

@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function AdminReadings({ searchParams }) {
   const ctx = await getCurrent();
-  if (ctx.role === 'finance') redirect('/admin/giving');
+  if (!['admin', 'priest'].includes(ctx.role) && !ctx.user.is_super_admin) redirect(ctx.role === 'finance' ? '/admin/giving' : '/app');
   const date = validDate(searchParams.date);
   const day = dayFor(date);
   const [ov, list] = await Promise.all([

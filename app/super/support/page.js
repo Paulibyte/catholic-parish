@@ -1,3 +1,4 @@
+import { requireSuperPage } from '@/lib/auth';
 import { q, one } from '@/lib/db';
 import { getSetting } from '@/lib/settings';
 import { decrypt, mask } from '@/lib/secret';
@@ -7,6 +8,7 @@ import SupportSettings from '@/components/admin/SupportSettings';
 export const dynamic = 'force-dynamic';
 
 export default async function SuperSupport() {
+  await requireSuperPage();
   const [support, ps, rows, totals] = await Promise.all([
     getSetting('support'), getSetting('paystack'),
     q(`SELECT d.id, d.amount_kobo, d.method, d.status, d.reference, d.donor_name, d.note, d.created_at, p.name AS parish

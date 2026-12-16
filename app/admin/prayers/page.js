@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function AdminPrayers() {
   const ctx = await getCurrent();
-  if (ctx.role === 'finance') redirect('/admin/giving');
+  if (!['admin', 'priest'].includes(ctx.role) && !ctx.user.is_super_admin) redirect(ctx.role === 'finance' ? '/admin/giving' : '/app');
   const { parish } = ctx;
   const rows = await q(
     `SELECT key, MAX(title) FILTER (WHERE parish_id IS NOT NULL) AS ptitle, MAX(title) FILTER (WHERE parish_id IS NULL) AS stitle,

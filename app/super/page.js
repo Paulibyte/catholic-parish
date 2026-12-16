@@ -1,9 +1,11 @@
+import { requireSuperPage } from '@/lib/auth';
 import { q } from '@/lib/db';
 import SuperPanel from '@/components/admin/SuperPanel';
 
 export const dynamic = 'force-dynamic';
 
 export default async function Super() {
+  await requireSuperPage();
   const parishes = await q(
     `SELECT p.id, p.slug, p.name, p.diocese, p.active, p.created_at,
             COUNT(m.user_id) FILTER (WHERE m.status = 'active') AS members
