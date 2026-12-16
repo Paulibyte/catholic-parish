@@ -2,7 +2,7 @@
 //  - Pages: network first, saved copy when offline
 //  - App code, images: saved copy first
 //  - Voice audio and parish songs: saved copy first (so prayers heard once can be heard offline)
-const PAGES = 'pc-pages-v1';  // sw v2: redirect to /offline for unsaved pages
+const PAGES = 'pc-pages-v1';  // sw v3: giving pages and transfer slips never cached
 const STATIC = 'pc-static-v1';
 const MEDIA = 'pc-media-v1';
 const KEEP = [PAGES, STATIC, MEDIA];
@@ -75,10 +75,13 @@ self.addEventListener('fetch', (e) => {
   const p = url.pathname;
   if (p.startsWith('/_next/static/') || p.startsWith('/images/')) return e.respondWith(cacheFirst(req, STATIC));
   if (p === '/api/tts' || p.startsWith('/api/files/')) {
-    if (p.endsWith('.apk')) return;
+    if (p.endsWith('.apk') || p.includes('/proof/')) return;
     return e.respondWith(cacheFirst(req, MEDIA, { full: true }));
   }
-  if (req.mode === 'navigate') return e.respondWith(networkFirstPage(req));
+  if (req.mode === 'navigate') {
+    if (p.startsWith('/admin/giving') || p.startsWith('/app/give/done')) return; // money pages: always live
+    return e.respondWith(networkFirstPage(req));
+  }
 });
 
 // "Save prayers for offline": fetch and store a list of pages plus the app code they use.

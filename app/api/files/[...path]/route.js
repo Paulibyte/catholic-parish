@@ -1,18 +1,28 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { MIME, resolveStored } from '@/lib/storage';
+import { getCurrent } from '@/lib/auth';
+import { one } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req, { params }) {
   const rel = params.path.join('/');
   if (rel.startsWith('tts/')) return new Response('Not found', { status: 404 });
+  // Transfer slips are private: only the parish finance team and the member who sent it.
+  const proof = rel.match(/^parish-(\d+)\/proof\//);
+  if (proof) {
+    const ctx = await getCurrent();
+    const finance = ctx?.parish?.id === Number(proof[1]) && ['admin', 'finance'].includes(ctx.role);
+    const mine = ctx && (await one('SELECT 1 FROM gifts WHERE proof_path = $1 AND user_id = $2', [rel, ctx.user.id]));
+    if (!finance && !mine && !ctx?.user?.is_super_admin) return new Response('Not found', { status: 404 });
+  }
   const abs = resolveStored(rel);
   if (!abs) return new Response('Not found', { status: 404 });
   let data;
   try { data = await fs.readFile(abs); } catch { return new Response('Not found', { status: 404 }); }
   const type = MIME[path.extname(abs).toLowerCase()] || 'application/octet-stream';
-  const headers = { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=86400' };
+  const headers = { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': proof ? 'private, no-store' : 'public, max-age=86400' };
   if (type === 'image/svg+xml') headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'";
   if (type === 'application/vnd.android.package-archive') {
     headers['Content-Disposition'] = 'attachment; filename="parish-connect.apk"';

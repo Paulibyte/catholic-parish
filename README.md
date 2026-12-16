@@ -58,6 +58,16 @@ Each parish admin can replace the home page picture under **Admin → Parish set
 - Prayer alarms ring at members' times even when the app is closed. Tapping one opens the prayer, plays the parish song, then reads the prayer aloud.
 - **Me → Save prayers for offline** keeps every prayer and the Rosary on the phone. Signing out clears them.
 
+## Tithe & Giving (Stage 5)
+Money goes straight to **each parish's own** bank accounts and Paystack account, never through the platform.
+- **Admin → Giving → Setup**: add the parish bank account(s) and edit the funds. Tithe (monthly), AMC (yearly; set the amount, e.g. N5,000), Thanksgiving offering and Building fund are created automatically. Any fund can pay into a different account.
+- **Online giving**: the Parish Admin pastes the parish's own Paystack keys (stored encrypted, never shown again). In Paystack set the Webhook URL shown on that page: `https://YOUR-DOMAIN/api/paystack/parish/<parish id>`.
+- **Finance / Treasurer role**: give a member this role under **Admin → Members**. They see only the Giving pages: confirm or reject reported transfers (with the slip photo), record cash, POS or cheque payments made at the office (also for people without the app), and see reports.
+- **Members**: home → **Tithe & Giving**. Pay by card through Paystack, or transfer and upload the slip. They see whether this month's tithe and this year's AMC are paid, their history, and printable receipts. They get a notification when a payment is confirmed or not found.
+- **Reports**: totals by fund and month, AMC paid / not yet paid lists, and an Excel (CSV) download.
+- Receipts are numbered per parish (`HTA-2026-00001`); set the prefix on the Setup page.
+- Transfer slips are private: only the finance team and the member who sent it can open them.
+
 ## News and notifications (Stage 4)
 - **Admin → News**: post announcements, news, bulletins and events, each with text, photos or flyers, and a PDF. Posts can be pinned, scheduled and set to expire.
 - Members see posts on the home page and under **News**, with a bell at the top for new items.

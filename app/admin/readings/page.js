@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import { getCurrent } from '@/lib/auth';
 import { one, q } from '@/lib/db';
 import { dayFor, validDate } from '@/lib/liturgy/today';
@@ -9,6 +10,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function AdminReadings({ searchParams }) {
   const ctx = await getCurrent();
+  if (ctx.role === 'finance') redirect('/admin/giving');
   const date = validDate(searchParams.date);
   const day = dayFor(date);
   const [ov, list] = await Promise.all([

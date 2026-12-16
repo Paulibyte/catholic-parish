@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import { getCurrent } from '@/lib/auth';
 import { one } from '@/lib/db';
 import { fileUrl } from '@/lib/storage';
@@ -9,6 +10,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function EditReflection({ searchParams }) {
   const ctx = await getCurrent();
+  if (ctx.role === 'finance') redirect('/admin/giving');
   const r = searchParams.id ? await one(`SELECT *, to_char(day, 'YYYY-MM-DD') AS d FROM reflections WHERE id = $1 AND parish_id = $2`, [Number(searchParams.id) || 0, ctx.parish.id]) : null;
   const day = r?.d || todayISO();
   const gospelFor = (d) => readingsFor(dayFor(d)).sets.at(-1)?.items.find((i) => i.kind === 'gospel')?.ref || '';

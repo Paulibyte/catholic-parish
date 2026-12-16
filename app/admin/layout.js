@@ -11,13 +11,15 @@ export default async function AdminLayout({ children }) {
   const ctx = await getCurrent();
   if (!ctx?.parish || ctx.status !== 'active' || !STAFF_ROLES.includes(ctx.role)) redirect('/app');
   const tabs = ctx.role === 'admin'
-    ? [['/admin', 'Parish settings'], ['/admin/members', 'Members'], ['/admin/news', 'News'], ['/admin/reflections', 'Reflections'], ['/admin/readings', 'Readings'], ['/admin/prayers', 'Prayers']]
-    : [['/admin/news', 'News'], ['/admin/reflections', 'Reflections'], ['/admin/readings', 'Readings'], ['/admin/prayers', 'Prayers']];
+    ? [['/admin', 'Parish settings'], ['/admin/members', 'Members'], ['/admin/giving', 'Giving'], ['/admin/news', 'News'], ['/admin/reflections', 'Reflections'], ['/admin/readings', 'Readings'], ['/admin/prayers', 'Prayers']]
+    : ctx.role === 'finance'
+      ? [] // the Giving pages carry their own tabs
+      : [['/admin/news', 'News'], ['/admin/reflections', 'Reflections'], ['/admin/readings', 'Readings'], ['/admin/prayers', 'Prayers']];
   return (
     <div style={brandStyle(ctx.parish)}>
       <TopBar parish={ctx.parish} right={ctx.user.is_super_admin ? <Link href="/super" className="small">Platform</Link> : null} />
       <main className="shell"><div className="page">
-        <div className="chips" style={{ marginBottom: 14 }}>{tabs.map(([h, l]) => <Link key={h} href={h} className="chip">{l}</Link>)}</div>
+        {tabs.length > 0 && <div className="chips" style={{ marginBottom: 14 }}>{tabs.map(([h, l]) => <Link key={h} href={h} className="chip">{l}</Link>)}</div>}
         {children}
       </div></main>
       <BottomNav staff />

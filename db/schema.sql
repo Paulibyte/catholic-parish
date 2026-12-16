@@ -212,3 +212,65 @@ ALTER TABLE reflections ADD COLUMN IF NOT EXISTS notified_at TIMESTAMPTZ;
 ALTER TABLE user_prefs ADD COLUMN IF NOT EXISTS notifications_seen_at TIMESTAMPTZ NOT NULL DEFAULT now();
 ALTER TABLE user_prefs ADD COLUMN IF NOT EXISTS notify_news BOOLEAN NOT NULL DEFAULT TRUE;
 ALTER TABLE user_prefs ADD COLUMN IF NOT EXISTS notify_reflections BOOLEAN NOT NULL DEFAULT TRUE;
+
+-- ---------------- Stage 5: parish giving ----------------
+-- Finance role (treasurer / financial secretary): confirms transfers, records cash, sees reports.
+DO $$ BEGIN
+  ALTER TABLE memberships DROP CONSTRAINT IF EXISTS memberships_role_check;
+  ALTER TABLE memberships ADD CONSTRAINT memberships_role_check CHECK (role IN ('member','catechist','finance','priest','admin'));
+END $$;
+
+-- Each parish receives its own money: its own Paystack keys and bank accounts.
+ALTER TABLE parishes ADD COLUMN IF NOT EXISTS paystack_public TEXT;
+ALTER TABLE parishes ADD COLUMN IF NOT EXISTS paystack_secret_enc TEXT;
+ALTER TABLE parishes ADD COLUMN IF NOT EXISTS receipt_prefix TEXT;
+ALTER TABLE parishes ADD COLUMN IF NOT EXISTS receipt_seq INT NOT NULL DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS parish_accounts (
+  id             SERIAL PRIMARY KEY,
+  parish_id      INT NOT NULL REFERENCES parishes(id) ON DELETE CASCADE,
+  bank_name      TEXT NOT NULL,
+  account_number TEXT NOT NULL,
+  account_name   TEXT NOT NULL,
+  note           TEXT,
+  active         BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+-- What members give to: Tithe, AMC, Thanksgiving, Building fund ...
+--   kind: free (any amount) | yearly (e.g. AMC: one payment per year, fixed amount) | monthly (e.g. tithe)
+CREATE TABLE IF NOT EXISTS giving_funds (
+  id           SERIAL PRIMARY KEY,
+  parish_id    INT NOT NULL REFERENCES parishes(id) ON DELETE CASCADE,
+  name         TEXT NOT NULL,
+  kind         TEXT NOT NULL DEFAULT 'free' CHECK (kind IN ('free','yearly','monthly')),
+  amount_kobo  BIGINT,                 -- fixed/suggested amount (yearly dues such as AMC)
+  description  TEXT,
+  account_id   INT REFERENCES parish_accounts(id) ON DELETE SET NULL,
+  active       BOOLEAN NOT NULL DEFAULT TRUE,
+  sort_order   INT NOT NULL DEFAULT 100
+);
+
+CREATE TABLE IF NOT EXISTS gifts (
+  id            SERIAL PRIMARY KEY,
+  parish_id     INT NOT NULL REFERENCES parishes(id) ON DELETE CASCADE,
+  user_id       INT REFERENCES users(id) ON DELETE SET NULL,
+  fund_id       INT REFERENCES giving_funds(id) ON DELETE SET NULL,
+  fund_name     TEXT NOT NULL,                 -- kept even if the fund is renamed or removed
+  amount_kobo   BIGINT NOT NULL CHECK (amount_kobo > 0),
+  method        TEXT NOT NULL CHECK (method IN ('paystack','transfer','cash','pos','cheque')),
+  status        TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','reported','paid','rejected','failed')),
+  period        TEXT,                          -- '2026' for yearly dues, '2026-12' for monthly
+  reference     TEXT UNIQUE NOT NULL,
+  receipt_no    TEXT,
+  donor_name    TEXT NOT NULL,
+  donor_phone   TEXT,
+  proof_path    TEXT,                          -- transfer slip / screenshot
+  note          TEXT,
+  recorded_by   INT REFERENCES users(id) ON DELETE SET NULL,
+  confirmed_by  INT REFERENCES users(id) ON DELETE SET NULL,
+  reject_reason TEXT,
+  paid_at       TIMESTAMPTZ,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS gifts_parish ON gifts (parish_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS gifts_user ON gifts (user_id, created_at DESC);

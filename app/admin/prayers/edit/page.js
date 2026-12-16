@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import { getCurrent } from '@/lib/auth';
 import { q } from '@/lib/db';
 import { fileUrl } from '@/lib/storage';
@@ -7,7 +8,9 @@ import PrayerEditor from '@/components/admin/PrayerEditor';
 export const dynamic = 'force-dynamic';
 
 export default async function EditPrayer({ searchParams }) {
-  const { parish } = await getCurrent();
+  const ctx = await getCurrent();
+  if (ctx.role === 'finance') redirect('/admin/giving');
+  const { parish } = ctx;
   const rows = await q('SELECT * FROM prayers WHERE (parish_id IS NULL OR parish_id = $1) ORDER BY parish_id NULLS LAST', [parish.id]);
   const byKey = {};
   for (const r of rows) if (!byKey[r.key]) byKey[r.key] = r;

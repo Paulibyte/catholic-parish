@@ -10,7 +10,7 @@ export async function PATCH(req) {
   const { userId, role, status, society } = await req.json().catch(() => ({}));
   if (Number(userId) === ctx.user.id && (role && role !== 'admin' || status && status !== 'active'))
     return jsonError('You cannot remove your own admin access.');
-  if (role && !['member', 'catechist', 'priest', 'admin'].includes(role)) return jsonError('Unknown role.');
+  if (role && !['member', 'catechist', 'finance', 'priest', 'admin'].includes(role)) return jsonError('Unknown role.');
   if (status && !['active', 'pending', 'blocked'].includes(status)) return jsonError('Unknown status.');
   const row = await one(
     `UPDATE memberships SET role = COALESCE($1, role), status = COALESCE($2, status),

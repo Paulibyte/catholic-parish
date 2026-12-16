@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getCurrent } from '@/lib/auth';
 import { q } from '@/lib/db';
@@ -7,7 +8,9 @@ import PrayerRowActions from '@/components/admin/PrayerRowActions';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminPrayers() {
-  const { parish } = await getCurrent();
+  const ctx = await getCurrent();
+  if (ctx.role === 'finance') redirect('/admin/giving');
+  const { parish } = ctx;
   const rows = await q(
     `SELECT key, MAX(title) FILTER (WHERE parish_id IS NOT NULL) AS ptitle, MAX(title) FILTER (WHERE parish_id IS NULL) AS stitle,
             BOOL_OR(parish_id IS NULL) AS shared, BOOL_OR(parish_id IS NOT NULL) AS custom,
