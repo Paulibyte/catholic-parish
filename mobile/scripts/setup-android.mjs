@@ -71,7 +71,7 @@ fs.copyFileSync(alarmSrc, path.join(raw, alarmFile));
 
 const manifestPath = 'android/app/src/main/AndroidManifest.xml';
 let manifest = fs.readFileSync(manifestPath, 'utf8');
-const perms = ['POST_NOTIFICATIONS', 'SCHEDULE_EXACT_ALARM', 'RECEIVE_BOOT_COMPLETED', 'WAKE_LOCK', 'VIBRATE'];
+const perms = ['POST_NOTIFICATIONS', 'SCHEDULE_EXACT_ALARM', 'RECEIVE_BOOT_COMPLETED', 'WAKE_LOCK', 'VIBRATE', 'RECORD_AUDIO', 'MODIFY_AUDIO_SETTINGS'];
 for (const p of perms) {
   const line = `<uses-permission android:name="android.permission.${p}" />`;
   if (!manifest.includes(`android.permission.${p}"`)) manifest = manifest.replace('</manifest>', `    ${line}\n</manifest>`);

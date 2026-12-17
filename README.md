@@ -58,6 +58,13 @@ Each parish admin can replace the home page picture under **Admin → Parish set
 - Prayer alarms ring at members' times even when the app is closed. Tapping one opens the prayer, plays the parish song, then reads the prayer aloud.
 - **Me → Save prayers for offline** keeps every prayer and the Rosary on the phone. Signing out clears them.
 
+## Chat with the priest (Stage 7)
+- Members tap **Chat with Priest** on the home page, choose a topic and write. They can send photos, documents and voice notes. Confession cannot be made by chat; the page says so.
+- **Admin → Chat → Topics & who answers** (priests and the Parish Admin): add or edit topics, set an automatic first reply, and tick who answers each topic. **Only the people ticked can read that topic's conversations**, so spiritual direction stays between the member and the priest.
+- To let a catechist answer (e.g. Baptism, First Communion), give them the **Catechist** role under Members, then tick them on the topic. Catechists only see the Chat section.
+- Replies arrive as phone notifications. A burst of messages makes one notification, not one per message.
+- Voice notes in the Android app need the microphone permission: rebuild the app once (GitHub Actions) after this update.
+
 ## Bookings (Stage 6)
 Priests and the Parish Admin manage bookings under **Admin → Bookings**.
 - **Setup**: Mass times (with an optional limit of intentions per Mass), kinds of intention and their stipends, halls (photo, prices, deposit, rules), closed dates, cut-off hours, and which bank account stipends and hall fees go into. Typical Mass times and intention kinds are created for you; edit them to match the parish.

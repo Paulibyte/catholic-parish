@@ -17,12 +17,20 @@ export async function GET(req, { params }) {
     const mine = ctx && (await one('SELECT 1 FROM gifts WHERE proof_path = $1 AND user_id = $2', [rel, ctx.user.id]));
     if (!finance && !mine && !ctx?.user?.is_super_admin) return new Response('Not found', { status: 404 });
   }
+  // Chat photos and voice notes: only the two sides of that conversation.
+  const chat = rel.match(/^parish-(\d+)\/chat\//);
+  if (chat) {
+    const ctx = await getCurrent();
+    const m = ctx && (await one('SELECT c.* FROM chat_messages m JOIN chat_conversations c ON c.id = m.conversation_id WHERE m.file_path = $1', [rel]));
+    const { accessTo } = await import('@/lib/chat');
+    if (!m || !(await accessTo(ctx, m))) return new Response('Not found', { status: 404 });
+  }
   const abs = resolveStored(rel);
   if (!abs) return new Response('Not found', { status: 404 });
   let data;
   try { data = await fs.readFile(abs); } catch { return new Response('Not found', { status: 404 }); }
   const type = MIME[path.extname(abs).toLowerCase()] || 'application/octet-stream';
-  const headers = { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': proof ? 'private, no-store' : 'public, max-age=86400' };
+  const headers = { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': proof || chat ? 'private, no-store' : 'public, max-age=86400' };
   if (type === 'image/svg+xml') headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'";
   if (type === 'application/vnd.android.package-archive') {
     headers['Content-Disposition'] = 'attachment; filename="parish-connect.apk"';

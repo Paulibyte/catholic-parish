@@ -12,11 +12,12 @@ import LitBand from '@/components/LitBand';
 import { one } from '@/lib/db';
 import { dayFor, todayISO } from '@/lib/liturgy/today';
 import { feed, KIND_LABEL } from '@/lib/posts';
+import { memberUnread } from '@/lib/chat';
 
 export const dynamic = 'force-dynamic';
 
 const COMING = [
-  ['\u{1F4AC}', 'Chat with Priest'], ['\u{1F6CD}', 'Parish Shop'],
+  ['\u{1F6CD}', 'Parish Shop'],
   ['\u{1F3D7}', 'Projects & Donations'],
 ];
 
@@ -27,6 +28,7 @@ export default async function AppHome() {
   const today = todayISO();
   const lday = dayFor(today);
   const news = (await feed(parish.id, { limit: 3 }));
+  const chatUnread = await memberUnread(user.id, parish.id);
   const reflection = await one(`SELECT id, title, author_name, body, audio_path IS NOT NULL AS has_audio FROM reflections
     WHERE parish_id = $1 AND day = $2 AND status = 'published' ORDER BY id DESC LIMIT 1`, [parish.id, today]);
   const marian = isEasterSeason() ? 'regina-caeli' : 'angelus';
@@ -120,6 +122,7 @@ export default async function AppHome() {
 
       <div className="section-label">Parish services</div>
       <div className="grid2">
+        <Link href="/app/chat" className="tile"><div className="i">{'\u{1F4AC}'}{chatUnread > 0 && <span className="unread-dot" style={{ marginLeft: 6, verticalAlign: 'top' }}>{chatUnread}</span>}</div><div className="n">Chat with Priest</div><div className="muted small">Private questions &amp; guidance</div></Link>
         <Link href="/app/book/mass" className="tile"><div className="i">{'\u{1F56F}'}</div><div className="n">Book a Mass</div><div className="muted small">Thanksgiving &amp; intentions</div></Link>
         <Link href="/app/book/hall" className="tile"><div className="i">{'\u{1F3DB}'}</div><div className="n">Book the Hall</div><div className="muted small">Weddings &amp; events</div></Link>
         <Link href="/app/book/prayer" className="tile"><div className="i">{'\u{1F64F}'}</div><div className="n">Prayer Request</div><div className="muted small">We pray with you</div></Link>

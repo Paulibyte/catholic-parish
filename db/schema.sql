@@ -384,3 +384,54 @@ CREATE TABLE IF NOT EXISTS hall_blocks (
   reason     TEXT
 );
 CREATE INDEX IF NOT EXISTS hall_blocks_day ON hall_blocks (parish_id, day);
+
+-- ============ Stage 7: Chat with priest / catechist ============
+ALTER TABLE memberships DROP CONSTRAINT IF EXISTS memberships_role_check;
+ALTER TABLE memberships ADD CONSTRAINT memberships_role_check CHECK (role IN ('member','catechist','finance','priest','admin'));
+
+CREATE TABLE IF NOT EXISTS chat_topics (
+  id           SERIAL PRIMARY KEY,
+  parish_id    INT NOT NULL REFERENCES parishes(id) ON DELETE CASCADE,
+  name         TEXT NOT NULL,
+  description  TEXT,
+  icon         TEXT,
+  welcome      TEXT,                     -- automatic first reply when a member starts a conversation
+  active       BOOLEAN NOT NULL DEFAULT TRUE,
+  sort_order   INT NOT NULL DEFAULT 100
+);
+-- Who answers each topic (priests, catechists...). Only they can read its conversations.
+CREATE TABLE IF NOT EXISTS chat_topic_handlers (
+  topic_id  INT NOT NULL REFERENCES chat_topics(id) ON DELETE CASCADE,
+  user_id   INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  PRIMARY KEY (topic_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS chat_conversations (
+  id              SERIAL PRIMARY KEY,
+  parish_id       INT NOT NULL REFERENCES parishes(id) ON DELETE CASCADE,
+  topic_id        INT REFERENCES chat_topics(id) ON DELETE SET NULL,
+  topic_name      TEXT NOT NULL,
+  member_id       INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  subject         TEXT,
+  status          TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','closed')),
+  handled_by      INT REFERENCES users(id) ON DELETE SET NULL,   -- the priest/catechist who answered first
+  member_read_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  staff_read_at   TIMESTAMPTZ,
+  last_message_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_from_staff BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS chat_conv_member ON chat_conversations (member_id, last_message_at DESC);
+CREATE INDEX IF NOT EXISTS chat_conv_topic ON chat_conversations (topic_id, status, last_message_at DESC);
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id              SERIAL PRIMARY KEY,
+  conversation_id INT NOT NULL REFERENCES chat_conversations(id) ON DELETE CASCADE,
+  sender_id       INT REFERENCES users(id) ON DELETE SET NULL,
+  from_staff      BOOLEAN NOT NULL DEFAULT FALSE,
+  auto            BOOLEAN NOT NULL DEFAULT FALSE,
+  body            TEXT,
+  file_path       TEXT,
+  file_kind       TEXT CHECK (file_kind IN ('image','voice','pdf')),
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS chat_messages_conv ON chat_messages (conversation_id, id);
+CREATE INDEX IF NOT EXISTS chat_messages_file ON chat_messages (file_path) WHERE file_path IS NOT NULL;
