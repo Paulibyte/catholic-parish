@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { api } from '../api';
 
-const ROLES = [['member', 'Parishioner'], ['catechist', 'Catechist'], ['finance', 'Finance / Treasurer'], ['priest', 'Priest'], ['admin', 'Parish Admin']];
+const ROLES = [['member', 'Parishioner'], ['catechist', 'Catechist'], ['shop', 'Shop / Repository'], ['finance', 'Finance / Treasurer'], ['priest', 'Priest'], ['admin', 'Parish Admin']];
 
 export default function MembersTable({ rows: initial, me }) {
   const [rows, setRows] = useState(initial);

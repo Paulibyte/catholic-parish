@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function EditPrayer({ searchParams }) {
   const ctx = await getCurrent();
-  if (!['admin', 'priest'].includes(ctx.role) && !ctx.user.is_super_admin) redirect(ctx.role === 'finance' ? '/admin/giving' : ctx.role === 'catechist' ? '/admin/chat' : '/app');
+  if (!['admin', 'priest'].includes(ctx.role) && !ctx.user.is_super_admin) redirect(ctx.role === 'finance' ? '/admin/giving' : ctx.role === 'catechist' ? '/admin/chat' : ctx.role === 'shop' ? '/admin/shop' : '/app');
   const { parish } = ctx;
   const rows = await q('SELECT * FROM prayers WHERE (parish_id IS NULL OR parish_id = $1) ORDER BY parish_id NULLS LAST', [parish.id]);
   const byKey = {};

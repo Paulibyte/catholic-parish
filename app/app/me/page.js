@@ -30,6 +30,7 @@ export default async function Me() {
       </div>
       <div className="list">
         <Link href="/app/book/mine"><span>{'\u{1F4CB}'}</span><div className="grow">My bookings</div><span className="chev">&rsaquo;</span></Link>
+        <Link href="/app/shop/orders"><span>{'\u{1F6CD}'}</span><div className="grow">My shop orders</div><span className="chev">&rsaquo;</span></Link>
         <Link href="/app/give"><span>{'\u{1F4B3}'}</span><div className="grow">My giving &amp; receipts</div><span className="chev">&rsaquo;</span></Link>
       </div>
       <PrefsForm initial={prefs} voices={VOICES} latinVoices={LATIN_VOICES} ttsOn={ttsEnabled()} defaultVoice={ctx.parish.default_voice}

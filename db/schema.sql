@@ -435,3 +435,68 @@ CREATE TABLE IF NOT EXISTS chat_messages (
 );
 CREATE INDEX IF NOT EXISTS chat_messages_conv ON chat_messages (conversation_id, id);
 CREATE INDEX IF NOT EXISTS chat_messages_file ON chat_messages (file_path) WHERE file_path IS NOT NULL;
+
+-- ============ Stage 8: Parish shop (repository) ============
+ALTER TABLE memberships DROP CONSTRAINT IF EXISTS memberships_role_check;
+ALTER TABLE memberships ADD CONSTRAINT memberships_role_check CHECK (role IN ('member','catechist','shop','finance','priest','admin'));
+ALTER TABLE parishes ADD COLUMN IF NOT EXISTS shop_settings JSONB NOT NULL DEFAULT '{}'::jsonb;
+
+CREATE TABLE IF NOT EXISTS shop_categories (
+  id         SERIAL PRIMARY KEY,
+  parish_id  INT NOT NULL REFERENCES parishes(id) ON DELETE CASCADE,
+  name       TEXT NOT NULL,
+  icon       TEXT,
+  sort_order INT NOT NULL DEFAULT 100
+);
+CREATE TABLE IF NOT EXISTS shop_products (
+  id           SERIAL PRIMARY KEY,
+  parish_id    INT NOT NULL REFERENCES parishes(id) ON DELETE CASCADE,
+  category_id  INT REFERENCES shop_categories(id) ON DELETE SET NULL,
+  name         TEXT NOT NULL,
+  description  TEXT,
+  price_kobo   BIGINT NOT NULL CHECK (price_kobo >= 0),
+  stock        INT,                          -- NULL = not counted
+  variants     TEXT[] NOT NULL DEFAULT '{}', -- e.g. {Small, Medium, Large} or {Brown, Blue}
+  photo_path   TEXT,
+  photos       TEXT[] NOT NULL DEFAULT '{}',
+  featured     BOOLEAN NOT NULL DEFAULT FALSE,
+  active       BOOLEAN NOT NULL DEFAULT TRUE,
+  sort_order   INT NOT NULL DEFAULT 100,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS shop_products_parish ON shop_products (parish_id, active, category_id);
+
+CREATE TABLE IF NOT EXISTS shop_orders (
+  id              SERIAL PRIMARY KEY,
+  parish_id       INT NOT NULL REFERENCES parishes(id) ON DELETE CASCADE,
+  user_id         INT REFERENCES users(id) ON DELETE SET NULL,
+  order_no        TEXT NOT NULL UNIQUE,
+  status          TEXT NOT NULL DEFAULT 'unpaid' CHECK (status IN ('unpaid','awaiting','paid','ready','completed','cancelled')),
+  pay_at_office   BOOLEAN NOT NULL DEFAULT FALSE,
+  fulfil          TEXT NOT NULL DEFAULT 'pickup' CHECK (fulfil IN ('pickup','delivery')),
+  customer_name   TEXT NOT NULL,
+  phone           TEXT,
+  address         TEXT,
+  note            TEXT,
+  subtotal_kobo   BIGINT NOT NULL,
+  delivery_kobo   BIGINT NOT NULL DEFAULT 0,
+  total_kobo      BIGINT NOT NULL,
+  staff_note      TEXT,
+  handled_by      INT REFERENCES users(id) ON DELETE SET NULL,
+  paid_at         TIMESTAMPTZ,
+  ready_at        TIMESTAMPTZ,
+  completed_at    TIMESTAMPTZ,
+  cancelled_at    TIMESTAMPTZ,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS shop_orders_parish ON shop_orders (parish_id, status, created_at DESC);
+CREATE INDEX IF NOT EXISTS shop_orders_user ON shop_orders (user_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS shop_order_items (
+  id          SERIAL PRIMARY KEY,
+  order_id    INT NOT NULL REFERENCES shop_orders(id) ON DELETE CASCADE,
+  product_id  INT REFERENCES shop_products(id) ON DELETE SET NULL,
+  name        TEXT NOT NULL,
+  variant     TEXT,
+  price_kobo  BIGINT NOT NULL,
+  qty         INT NOT NULL CHECK (qty > 0)
+);

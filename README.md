@@ -58,6 +58,14 @@ Each parish admin can replace the home page picture under **Admin → Parish set
 - Prayer alarms ring at members' times even when the app is closed. Tapping one opens the prayer, plays the parish song, then reads the prayer aloud.
 - **Me → Save prayers for offline** keeps every prayer and the Rosary on the phone. Signing out clears them.
 
+## Parish shop (Stage 8)
+- **Admin → Shop → Items & stock**: add items with up to 6 photos, price, options (e.g. `Small, Medium, Large` or `Brown, Blue`), category and the number in stock (leave blank to not count). The quick + / – buttons adjust stock after a delivery or a count.
+- **Settings** (Parish Admin and Finance): open/close the shop, allow "pay at the office", delivery and its fee, the bank account for shop payments, how long unpaid online orders are held (24 hours by default), and categories.
+- **Orders**: *To prepare* (paid), *Ready / out*, *Pay at office*, *Waiting for payment*, *Completed*, *Cancelled*. Mark an order ready (the member is notified), collected or delivered, record payment made at the office, cancel (items go back into stock), or print a packing slip.
+- Give the person who runs the repository the **Shop / Repository** role. They only see the Shop section.
+- Stock is held from the moment an order is placed, so two people can never buy the last item. Orders not paid in time are cancelled automatically by the worker and their items return to stock, so keep `catholic-worker` running.
+- Transfers for orders are confirmed under Giving like any other transfer; every payment gets a numbered receipt and shows in the Giving reports.
+
 ## Chat with the priest (Stage 7)
 - Members tap **Chat with Priest** on the home page, choose a topic and write. They can send photos, documents and voice notes. Confession cannot be made by chat; the page says so.
 - **Admin → Chat → Topics & who answers** (priests and the Parish Admin): add or edit topics, set an automatic first reply, and tick who answers each topic. **Only the people ticked can read that topic's conversations**, so spiritual direction stays between the member and the priest.

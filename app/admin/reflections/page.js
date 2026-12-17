@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function AdminReflections() {
   const ctx = await getCurrent();
-  if (!['admin', 'priest'].includes(ctx.role) && !ctx.user.is_super_admin) redirect(ctx.role === 'finance' ? '/admin/giving' : ctx.role === 'catechist' ? '/admin/chat' : '/app');
+  if (!['admin', 'priest'].includes(ctx.role) && !ctx.user.is_super_admin) redirect(ctx.role === 'finance' ? '/admin/giving' : ctx.role === 'catechist' ? '/admin/chat' : ctx.role === 'shop' ? '/admin/shop' : '/app');
   const rows = await q(`SELECT id, to_char(day, 'YYYY-MM-DD') AS day, title, status, author_name, audio_path IS NOT NULL AS has_audio
                         FROM reflections WHERE parish_id = $1 ORDER BY day DESC, id DESC LIMIT 200`, [ctx.parish.id]);
   const today = todayISO();

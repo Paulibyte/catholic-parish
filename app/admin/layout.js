@@ -11,9 +11,11 @@ export default async function AdminLayout({ children }) {
   const ctx = await getCurrent();
   if (!ctx?.parish || ctx.status !== 'active' || !STAFF_ROLES.includes(ctx.role)) redirect('/app');
   const tabs = ctx.role === 'admin'
-    ? [['/admin', 'Parish settings'], ['/admin/members', 'Members'], ['/admin/giving', 'Giving'], ['/admin/bookings', 'Bookings'], ['/admin/chat', 'Chat'], ['/admin/news', 'News'], ['/admin/reflections', 'Reflections'], ['/admin/readings', 'Readings'], ['/admin/prayers', 'Prayers']]
-    : ctx.role === 'finance' || ctx.role === 'catechist'
-      ? [] // these roles only use one section, which carries its own tabs
+    ? [['/admin', 'Parish settings'], ['/admin/members', 'Members'], ['/admin/giving', 'Giving'], ['/admin/shop', 'Shop'], ['/admin/bookings', 'Bookings'], ['/admin/chat', 'Chat'], ['/admin/news', 'News'], ['/admin/reflections', 'Reflections'], ['/admin/readings', 'Readings'], ['/admin/prayers', 'Prayers']]
+    : ctx.role === 'finance'
+      ? [['/admin/giving', 'Giving'], ['/admin/shop', 'Shop']]
+      : ctx.role === 'catechist' || ctx.role === 'shop'
+        ? [] // these roles only use one section, which carries its own tabs
       : [['/admin/bookings', 'Bookings'], ['/admin/chat', 'Chat'], ['/admin/news', 'News'], ['/admin/reflections', 'Reflections'], ['/admin/readings', 'Readings'], ['/admin/prayers', 'Prayers']];
   return (
     <div style={brandStyle(ctx.parish)}>

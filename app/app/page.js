@@ -17,7 +17,6 @@ import { memberUnread } from '@/lib/chat';
 export const dynamic = 'force-dynamic';
 
 const COMING = [
-  ['\u{1F6CD}', 'Parish Shop'],
   ['\u{1F3D7}', 'Projects & Donations'],
 ];
 
@@ -126,6 +125,7 @@ export default async function AppHome() {
         <Link href="/app/book/mass" className="tile"><div className="i">{'\u{1F56F}'}</div><div className="n">Book a Mass</div><div className="muted small">Thanksgiving &amp; intentions</div></Link>
         <Link href="/app/book/hall" className="tile"><div className="i">{'\u{1F3DB}'}</div><div className="n">Book the Hall</div><div className="muted small">Weddings &amp; events</div></Link>
         <Link href="/app/book/prayer" className="tile"><div className="i">{'\u{1F64F}'}</div><div className="n">Prayer Request</div><div className="muted small">We pray with you</div></Link>
+        <Link href="/app/shop" className="tile"><div className="i">{'\u{1F6CD}'}</div><div className="n">Parish Shop</div><div className="muted small">Bibles, rosaries &amp; more</div></Link>
         <Link href="/app/give" className="tile"><div className="i">{'\u{1F4B3}'}</div><div className="n">Tithe &amp; Giving</div><div className="muted small">Tithe, AMC, offerings &amp; receipts</div></Link>
         {COMING.map(([i, n]) => <div key={n} className="tile soon"><div className="i">{i}</div><div className="n">{n}</div><span className="badge gray">Coming soon</span></div>)}
       </div>
