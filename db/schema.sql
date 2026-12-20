@@ -217,7 +217,7 @@ ALTER TABLE user_prefs ADD COLUMN IF NOT EXISTS notify_reflections BOOLEAN NOT N
 -- Finance role (treasurer / financial secretary): confirms transfers, records cash, sees reports.
 DO $$ BEGIN
   ALTER TABLE memberships DROP CONSTRAINT IF EXISTS memberships_role_check;
-  ALTER TABLE memberships ADD CONSTRAINT memberships_role_check CHECK (role IN ('member','catechist','finance','priest','admin'));
+  ALTER TABLE memberships ADD CONSTRAINT memberships_role_check CHECK (role IN ('member','catechist','shop','finance','priest','admin'));
 END $$;
 
 -- Each parish receives its own money: its own Paystack keys and bank accounts.
@@ -387,7 +387,7 @@ CREATE INDEX IF NOT EXISTS hall_blocks_day ON hall_blocks (parish_id, day);
 
 -- ============ Stage 7: Chat with priest / catechist ============
 ALTER TABLE memberships DROP CONSTRAINT IF EXISTS memberships_role_check;
-ALTER TABLE memberships ADD CONSTRAINT memberships_role_check CHECK (role IN ('member','catechist','finance','priest','admin'));
+ALTER TABLE memberships ADD CONSTRAINT memberships_role_check CHECK (role IN ('member','catechist','shop','finance','priest','admin'));
 
 CREATE TABLE IF NOT EXISTS chat_topics (
   id           SERIAL PRIMARY KEY,
@@ -500,3 +500,61 @@ CREATE TABLE IF NOT EXISTS shop_order_items (
   price_kobo  BIGINT NOT NULL,
   qty         INT NOT NULL CHECK (qty > 0)
 );
+
+-- ============ Stage 9: Projects & donations ============
+CREATE TABLE IF NOT EXISTS projects (
+  id             SERIAL PRIMARY KEY,
+  parish_id      INT NOT NULL REFERENCES parishes(id) ON DELETE CASCADE,
+  title          TEXT NOT NULL,
+  summary        TEXT,
+  body           TEXT,
+  cover_path     TEXT,
+  photos         TEXT[] NOT NULL DEFAULT '{}',
+  target_kobo    BIGINT,                       -- NULL = no fixed target
+  ends_on        DATE,                         -- target date for the appeal
+  status         TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','active','paused','completed')),
+  account_id     INT REFERENCES parish_accounts(id) ON DELETE SET NULL,
+  allow_pledges  BOOLEAN NOT NULL DEFAULT TRUE,
+  show_donors    BOOLEAN NOT NULL DEFAULT TRUE, -- honour roll of names (people can still give anonymously)
+  show_amounts   BOOLEAN NOT NULL DEFAULT FALSE,
+  sort_order     INT NOT NULL DEFAULT 100,
+  announced_at   TIMESTAMPTZ,
+  completed_at   TIMESTAMPTZ,
+  created_by     INT REFERENCES users(id) ON DELETE SET NULL,
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS projects_parish ON projects (parish_id, status, sort_order);
+
+CREATE TABLE IF NOT EXISTS project_updates (
+  id           SERIAL PRIMARY KEY,
+  project_id   INT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  title        TEXT NOT NULL,
+  body         TEXT,
+  photos       TEXT[] NOT NULL DEFAULT '{}',
+  progress_pct INT CHECK (progress_pct BETWEEN 0 AND 100),   -- work done on site, not money
+  author_id    INT REFERENCES users(id) ON DELETE SET NULL,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS project_updates_project ON project_updates (project_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS project_pledges (
+  id           SERIAL PRIMARY KEY,
+  project_id   INT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  parish_id    INT NOT NULL REFERENCES parishes(id) ON DELETE CASCADE,
+  user_id      INT REFERENCES users(id) ON DELETE SET NULL,
+  name         TEXT NOT NULL,
+  phone        TEXT,
+  amount_kobo  BIGINT NOT NULL CHECK (amount_kobo > 0),
+  due_on       DATE,
+  anonymous    BOOLEAN NOT NULL DEFAULT FALSE,
+  status       TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','fulfilled','cancelled')),
+  reminded_at  TIMESTAMPTZ,
+  fulfilled_at TIMESTAMPTZ,
+  recorded_by  INT REFERENCES users(id) ON DELETE SET NULL,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS project_pledges_project ON project_pledges (project_id, status);
+CREATE UNIQUE INDEX IF NOT EXISTS project_pledges_one_open ON project_pledges (project_id, user_id) WHERE status = 'open' AND user_id IS NOT NULL;
+
+ALTER TABLE gifts ADD COLUMN IF NOT EXISTS anonymous BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE gifts ADD COLUMN IF NOT EXISTS message   TEXT;   -- a short public message for the honour roll

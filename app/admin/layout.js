@@ -11,12 +11,12 @@ export default async function AdminLayout({ children }) {
   const ctx = await getCurrent();
   if (!ctx?.parish || ctx.status !== 'active' || !STAFF_ROLES.includes(ctx.role)) redirect('/app');
   const tabs = ctx.role === 'admin'
-    ? [['/admin', 'Parish settings'], ['/admin/members', 'Members'], ['/admin/giving', 'Giving'], ['/admin/shop', 'Shop'], ['/admin/bookings', 'Bookings'], ['/admin/chat', 'Chat'], ['/admin/news', 'News'], ['/admin/reflections', 'Reflections'], ['/admin/readings', 'Readings'], ['/admin/prayers', 'Prayers']]
+    ? [['/admin', 'Parish settings'], ['/admin/members', 'Members'], ['/admin/giving', 'Giving'], ['/admin/shop', 'Shop'], ['/admin/projects', 'Projects'], ['/admin/bookings', 'Bookings'], ['/admin/chat', 'Chat'], ['/admin/news', 'News'], ['/admin/reflections', 'Reflections'], ['/admin/readings', 'Readings'], ['/admin/prayers', 'Prayers']]
     : ctx.role === 'finance'
-      ? [['/admin/giving', 'Giving'], ['/admin/shop', 'Shop']]
+      ? [['/admin/giving', 'Giving'], ['/admin/shop', 'Shop'], ['/admin/projects', 'Projects']]
       : ctx.role === 'catechist' || ctx.role === 'shop'
         ? [] // these roles only use one section, which carries its own tabs
-      : [['/admin/bookings', 'Bookings'], ['/admin/chat', 'Chat'], ['/admin/news', 'News'], ['/admin/reflections', 'Reflections'], ['/admin/readings', 'Readings'], ['/admin/prayers', 'Prayers']];
+      : [['/admin/projects', 'Projects'], ['/admin/bookings', 'Bookings'], ['/admin/chat', 'Chat'], ['/admin/news', 'News'], ['/admin/reflections', 'Reflections'], ['/admin/readings', 'Readings'], ['/admin/prayers', 'Prayers']];
   return (
     <div style={brandStyle(ctx.parish)}>
       <TopBar parish={ctx.parish} right={ctx.user.is_super_admin ? <Link href="/super" className="small">Platform</Link> : null} />

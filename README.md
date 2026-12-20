@@ -58,6 +58,13 @@ Each parish admin can replace the home page picture under **Admin → Parish set
 - Prayer alarms ring at members' times even when the app is closed. Tapping one opens the prayer, plays the parish song, then reads the prayer aloud.
 - **Me → Save prayers for offline** keeps every prayer and the Rosary on the phone. Signing out clears them.
 
+## Projects & donations (Stage 9)
+- **Admin → Projects → + New project** (Priest or Parish Admin). Add the description, target, target date and photos, then set the status to **Active**. Tick *Notify all parishioners* to announce it once.
+- The active project appears on the home page with a progress bar. Members give online, by transfer or at the office, can add a message or give anonymously, and can **pledge** an amount with a due date. They are reminded a week before and on the due date, and the pledge is marked fulfilled automatically when they have given the full amount.
+- **Progress**: post updates from the site with photos and the % of work done. Tick *Notify* to tell everyone who gave or pledged.
+- **Donations / Pledges** (Parish Admin and Finance): record money received at the office or at a launching, add paper pledges, and download everything as an Excel CSV.
+- Setting the project to **Completed** thanks every supporter by notification.
+
 ## Parish shop (Stage 8)
 - **Admin → Shop → Items & stock**: add items with up to 6 photos, price, options (e.g. `Small, Medium, Large` or `Brown, Blue`), category and the number in stock (leave blank to not count). The quick + / – buttons adjust stock after a delivery or a count.
 - **Settings** (Parish Admin and Finance): open/close the shop, allow "pay at the office", delivery and its fee, the bank account for shop payments, how long unpaid online orders are held (24 hours by default), and categories.

@@ -50,8 +50,8 @@ export async function PATCH(req) {
     const why = String(reason || '').trim().slice(0, 200) || 'We could not find this transfer in the parish account.';
     const r = await one(`UPDATE gifts SET status = 'rejected', reject_reason = $2, confirmed_by = $3 WHERE id = $1 RETURNING *`, [g.id, why, ctx.user.id]);
     if (g.purpose === 'shop') { const { afterShopRejected } = await import('@/lib/shop'); await afterShopRejected(g); }
-    else if (g.purpose) { const { afterBookingRejected } = await import('@/lib/bookings'); await afterBookingRejected(g); }
-    if (g.user_id) await createNotification({ parishId: g.parish_id, userId: g.user_id, topic: 'general', title: `Payment not confirmed: ${naira(g.amount_kobo)}`, body: `${g.fund_name}: ${why} Please contact the parish office.`, url: g.purpose === 'shop' ? `/app/shop/orders/${g.purpose_id}` : g.purpose ? '/app/book/mine' : '/app/give', ref: `gift-rej:${g.id}` }).then(() => kickJobs()).catch(() => {});
+    else if (g.purpose && g.purpose !== 'project') { const { afterBookingRejected } = await import('@/lib/bookings'); await afterBookingRejected(g); }
+    if (g.user_id) await createNotification({ parishId: g.parish_id, userId: g.user_id, topic: 'general', title: `Payment not confirmed: ${naira(g.amount_kobo)}`, body: `${g.fund_name}: ${why} Please contact the parish office.`, url: g.purpose === 'shop' ? `/app/shop/orders/${g.purpose_id}` : g.purpose === 'project' ? `/app/projects/${g.purpose_id}` : g.purpose ? '/app/book/mine' : '/app/give', ref: `gift-rej:${g.id}` }).then(() => kickJobs()).catch(() => {});
     return NextResponse.json(r);
   }
   return jsonError('Unknown action.');

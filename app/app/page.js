@@ -13,12 +13,11 @@ import { one } from '@/lib/db';
 import { dayFor, todayISO } from '@/lib/liturgy/today';
 import { feed, KIND_LABEL } from '@/lib/posts';
 import { memberUnread } from '@/lib/chat';
+import { totals, shapeProject } from '@/lib/projects';
+import ProjectBar from '@/components/ProjectBar';
 
 export const dynamic = 'force-dynamic';
 
-const COMING = [
-  ['\u{1F3D7}', 'Projects & Donations'],
-];
 
 export default async function AppHome() {
   const { user, parish } = await getCurrent();
@@ -28,6 +27,8 @@ export default async function AppHome() {
   const lday = dayFor(today);
   const news = (await feed(parish.id, { limit: 3 }));
   const chatUnread = await memberUnread(user.id, parish.id);
+  const fp = await one(`SELECT *, ends_on::text AS ends_on FROM projects WHERE parish_id = $1 AND status = 'active' ORDER BY sort_order, created_at DESC LIMIT 1`, [parish.id]);
+  const featured = fp ? shapeProject(fp, (await totals([fp.id]))[fp.id]) : null;
   const reflection = await one(`SELECT id, title, author_name, body, audio_path IS NOT NULL AS has_audio FROM reflections
     WHERE parish_id = $1 AND day = $2 AND status = 'published' ORDER BY id DESC LIMIT 1`, [parish.id, today]);
   const marian = isEasterSeason() ? 'regina-caeli' : 'angelus';
@@ -120,6 +121,11 @@ export default async function AppHome() {
       )}
 
       <div className="section-label">Parish services</div>
+      {featured && <Link href={`/app/projects/${featured.id}`} className="card" style={{ display: 'block', color: 'inherit', textDecoration: 'none' }}>
+        <div className="small muted">{'\u{1F3D7}'} Parish project</div>
+        <b>{featured.title}</b>
+        <div style={{ marginTop: 8 }}><ProjectBar p={featured} /></div>
+      </Link>}
       <div className="grid2">
         <Link href="/app/chat" className="tile"><div className="i">{'\u{1F4AC}'}{chatUnread > 0 && <span className="unread-dot" style={{ marginLeft: 6, verticalAlign: 'top' }}>{chatUnread}</span>}</div><div className="n">Chat with Priest</div><div className="muted small">Private questions &amp; guidance</div></Link>
         <Link href="/app/book/mass" className="tile"><div className="i">{'\u{1F56F}'}</div><div className="n">Book a Mass</div><div className="muted small">Thanksgiving &amp; intentions</div></Link>
@@ -127,7 +133,7 @@ export default async function AppHome() {
         <Link href="/app/book/prayer" className="tile"><div className="i">{'\u{1F64F}'}</div><div className="n">Prayer Request</div><div className="muted small">We pray with you</div></Link>
         <Link href="/app/shop" className="tile"><div className="i">{'\u{1F6CD}'}</div><div className="n">Parish Shop</div><div className="muted small">Bibles, rosaries &amp; more</div></Link>
         <Link href="/app/give" className="tile"><div className="i">{'\u{1F4B3}'}</div><div className="n">Tithe &amp; Giving</div><div className="muted small">Tithe, AMC, offerings &amp; receipts</div></Link>
-        {COMING.map(([i, n]) => <div key={n} className="tile soon"><div className="i">{i}</div><div className="n">{n}</div><span className="badge gray">Coming soon</span></div>)}
+        <Link href="/app/projects" className="tile"><div className="i">{'\u{1F3D7}'}</div><div className="n">Projects</div><div className="muted small">Support parish projects</div></Link>
       </div>
     </div>
   );
