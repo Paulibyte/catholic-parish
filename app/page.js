@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import InstallApp from '@/components/InstallApp';
 import { redirect } from 'next/navigation';
 import { q } from '@/lib/db';
 import { getCurrent } from '@/lib/auth';
@@ -27,6 +28,8 @@ export default async function Home() {
         ))}
         {!parishes.length && <div className="row muted">No parishes yet.</div>}
       </div>
+      <div style={{ marginTop: 16 }}><InstallApp /></div>
+      <p style={{ textAlign: 'center' }}><Link href="/help">How to use the app</Link> &middot; <Link href="/download">Get the app</Link></p>
     </div></main>
   );
 }

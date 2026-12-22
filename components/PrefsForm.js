@@ -117,7 +117,7 @@ export default function PrefsForm({ initial, voices, latinVoices, ttsOn, default
             </>
           ))
         ) : (
-          <p className="small muted">Reminders ring on the Android app at the set times.{apkAvailable && <> <a href="/download"><b>Get the Android app</b></a></>}</p>
+          <p className="small muted">You get a notification at each time below when notifications are turned on for this device (install the app on your home screen for the most reliable reminders). The Android app rings a full alarm with the parish hymn.{apkAvailable && <> <a href="/download"><b>Get the Android app</b></a></>}</p>
         )}
         {reminders.map((r) => (
           <div key={r.id} style={{ borderTop: '1px solid var(--line)', padding: '10px 0' }}>

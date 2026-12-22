@@ -7,6 +7,7 @@ import { VOICES, LATIN_VOICES, ttsEnabled } from '@/lib/voices';
 import PrefsForm from '@/components/PrefsForm';
 import LogoutButton from '@/components/LogoutButton';
 import AccountSecurity from '@/components/AccountSecurity';
+import InstallApp from '@/components/InstallApp';
 import SwitchParish from '@/components/SwitchParish';
 import { getSetting } from '@/lib/settings';
 import { parishSongs } from '@/lib/songs';
@@ -32,8 +33,10 @@ export default async function Me() {
       <div className="list">
         <Link href="/app/book/mine"><span>{'\u{1F4CB}'}</span><div className="grow">My bookings</div><span className="chev">&rsaquo;</span></Link>
         <Link href="/app/shop/orders"><span>{'\u{1F6CD}'}</span><div className="grow">My shop orders</div><span className="chev">&rsaquo;</span></Link>
+        <Link href="/app/help"><span>{'\u2753'}</span><div className="grow">Help &amp; user guide</div><span className="chev">&rsaquo;</span></Link>
         <Link href="/app/give"><span>{'\u{1F4B3}'}</span><div className="grow">My giving &amp; receipts</div><span className="chev">&rsaquo;</span></Link>
       </div>
+      <InstallApp apk={Boolean(appInfo.apk_path)} />
       <PrefsForm initial={prefs} voices={VOICES} latinVoices={LATIN_VOICES} ttsOn={ttsEnabled()} defaultVoice={ctx.parish.default_voice}
         prayers={prayers.map((p) => ({ key: p.key, title: p.title }))} songs={{ any: Boolean(songs.before || songs.after || songs.between), between: Boolean(songs.between) }} apkAvailable={Boolean(appInfo.apk_path)} />
       {parishes.length > 1 && <SwitchParish parishes={parishes} current={ctx.parish.id} />}

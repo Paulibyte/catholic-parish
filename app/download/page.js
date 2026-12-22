@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { getSetting } from '@/lib/settings';
 import { fileUrl } from '@/lib/storage';
+import InstallApp from '@/components/InstallApp';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Get the Android app' };
+export const metadata = { title: 'Get the app' };
 
 export default async function Download() {
   const [app, diocese] = await Promise.all([getSetting('app'), getSetting('diocese')]);
@@ -32,7 +33,10 @@ export default async function Download() {
           {app.notes && <><h3 style={{ marginTop: 14 }}>What&rsquo;s new</h3><p className="small" style={{ whiteSpace: 'pre-line' }}>{app.notes}</p></>}
         </div>
       )}
-      <p style={{ textAlign: 'center' }}><Link href="/">Back to Parish Connect</Link></p>
+      <h2 style={{ marginTop: 18 }}>Or install from your browser</h2>
+      <p className="small muted" style={{ marginTop: -6 }}>Works on iPhone, Android and computers. No download from a store needed.</p>
+      <InstallApp />
+      <p style={{ textAlign: 'center' }}><Link href="/help">How to use the app</Link> &middot; <Link href="/">Back to Parish Connect</Link></p>
     </div></main>
   );
 }

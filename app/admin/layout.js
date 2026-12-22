@@ -14,9 +14,10 @@ export default async function AdminLayout({ children }) {
     ? [['/admin', 'Parish settings'], ['/admin/members', 'Members'], ['/admin/audit', 'Activity'], ['/admin/giving', 'Giving'], ['/admin/shop', 'Shop'], ['/admin/projects', 'Projects'], ['/admin/bookings', 'Bookings'], ['/admin/chat', 'Chat'], ['/admin/news', 'News'], ['/admin/reflections', 'Reflections'], ['/admin/readings', 'Readings'], ['/admin/prayers', 'Prayers']]
     : ctx.role === 'finance'
       ? [['/admin/giving', 'Giving'], ['/admin/shop', 'Shop'], ['/admin/projects', 'Projects']]
-      : ctx.role === 'catechist' || ctx.role === 'shop'
-        ? [] // these roles only use one section, which carries its own tabs
+      : ctx.role === 'catechist' ? [['/admin/chat', 'Chat']]
+      : ctx.role === 'shop' ? [['/admin/shop', 'Shop']]
       : [['/admin/projects', 'Projects'], ['/admin/bookings', 'Bookings'], ['/admin/chat', 'Chat'], ['/admin/news', 'News'], ['/admin/reflections', 'Reflections'], ['/admin/readings', 'Readings'], ['/admin/prayers', 'Prayers']];
+  tabs.push(['/admin/help', '? Help']);
   return (
     <div style={brandStyle(ctx.parish)}>
       <TopBar parish={ctx.parish} right={ctx.user.is_super_admin ? <Link href="/super" className="small">Platform</Link> : null} />

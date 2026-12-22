@@ -15,7 +15,7 @@ export default async function Login({ searchParams }) {
         {p && <p className="muted" style={{ textAlign: 'center' }}>{p.name}</p>}
         {searchParams.expired && <p className="okmsg" style={{ textAlign: 'center' }}>You were signed out (your password was changed or you signed out everywhere). Please sign in again.</p>}
         <div className="card"><LoginForm parish={p?.slug} next={searchParams.next} /></div>
-        <p className="small muted" style={{ textAlign: 'center' }}>Forgot your password? Ask the parish office to reset it for you.</p>
+        <p className="small muted" style={{ textAlign: 'center' }}>Forgot your password? Ask the parish office to reset it for you. &middot; <a href="/help">How to use the app</a></p>
         <p className="small muted" style={{ textAlign: 'center' }}>New here? <Link href={p ? `/register?parish=${p.slug}` : '/'}>Join your parish</Link></p>
       </div>
     </main>

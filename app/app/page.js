@@ -8,6 +8,7 @@ import { fileUrl } from '@/lib/storage';
 import { getSetting } from '@/lib/settings';
 import { dioceseProfile, initials } from '@/lib/diocese';
 import AlarmPrompt from '@/components/AlarmPrompt';
+import InstallApp from '@/components/InstallApp';
 import LitBand from '@/components/LitBand';
 import { one } from '@/lib/db';
 import { dayFor, todayISO } from '@/lib/liturgy/today';
@@ -52,6 +53,7 @@ export default async function AppHome() {
       </div>
 
       <LitBand day={lday} href="/app/today" sub="Today's readings" />
+      <InstallApp variant="banner" />
 
       {reflection && (
         <Link href={`/app/reflections/${reflection.id}`} className="card" style={{ display: 'block', color: 'var(--ink)' }}>
@@ -133,6 +135,7 @@ export default async function AppHome() {
         <Link href="/app/book/prayer" className="tile"><div className="i">{'\u{1F64F}'}</div><div className="n">Prayer Request</div><div className="muted small">We pray with you</div></Link>
         <Link href="/app/shop" className="tile"><div className="i">{'\u{1F6CD}'}</div><div className="n">Parish Shop</div><div className="muted small">Bibles, rosaries &amp; more</div></Link>
         <Link href="/app/give" className="tile"><div className="i">{'\u{1F4B3}'}</div><div className="n">Tithe &amp; Giving</div><div className="muted small">Tithe, AMC, offerings &amp; receipts</div></Link>
+        <Link href="/app/help" className="tile"><div className="i">{'\u2753'}</div><div className="n">Help</div><div className="muted small">How to use the app</div></Link>
         <Link href="/app/projects" className="tile"><div className="i">{'\u{1F3D7}'}</div><div className="n">Projects</div><div className="muted small">Support parish projects</div></Link>
       </div>
     </div>

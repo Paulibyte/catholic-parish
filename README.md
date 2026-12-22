@@ -58,6 +58,12 @@ Each parish admin can replace the home page picture under **Admin → Parish set
 - Prayer alarms ring at members' times even when the app is closed. Tapping one opens the prayer, plays the parish song, then reads the prayer aloud.
 - **Me → Save prayers for offline** keeps every prayer and the Rosary on the phone. Signing out clears them.
 
+## Install as an app (PWA) and the user guide
+- Members can **install Parish Connect from the browser** (iPhone, Android, computers): an **Install app** banner on the home page (can be dismissed for 30 days), a card under **Me**, and on `/download` and the public landing page. Android/Chrome show a one-tap install button; iPhone shows the Safari steps (Share → Add to Home Screen); it is hidden inside the Android app and once installed.
+- Home-screen shortcuts: Rosary, Today's readings, Prayers, Giving.
+- **Prayer reminders now also arrive as notifications** on the installed web app and browsers with notifications turned on (including iPhone, iOS 16.4+ when installed). The Android app keeps ringing its own alarms.
+- **Help & user guide**: searchable and printable. Members: Home → **Help**, or Me → **Help & user guide** (`/app/help`). Staff: **Admin → ? Help** (`/admin/help`), with a guide for each role. Public copy for sharing: `/help` (e.g. `/help?for=finance`). The text lives in `lib/helpContent.js`.
+
 ## Running in production (Stage 10)
 See **RUNBOOK.md** for backups, restoring, updates, health checks and common requests (forgotten passwords, lost phones). In short:
 - Backups run nightly from `catholic-worker` into `/var/backups/catholic`; copy them off the server (RUNBOOK, "Off-site copy").

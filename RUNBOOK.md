@@ -114,6 +114,8 @@ tar -xzf /var/backups/catholic/files-2026-12-20-02-01.tar.gz -C /var/www/catholi
 | "I forgot my password" | Parish Admin → Members → **Reset password**. Give the temporary password in person or by phone; they choose their own at next sign-in. |
 | "I lost my phone" | They sign in on another device → Me → **Sign out other devices**, or the admin resets their password (this also signs out every device). |
 | "Please delete my account" | They can do it under Me → Account & security. Records of money paid stay with the parish as financial records. |
+| "How do I use the app?" | Send them the guide: `https://catholic.jobtins.com/help` (staff: `/help?for=finance`, `admin`, `priest`, `shop`, `catechist`). |
+| "How do I install it on my iPhone?" | Open the site in Safari → Share → Add to Home Screen. The steps also show under Me. |
 | "Too many attempts, try again later" | Sign-in locks for 15 minutes after 8 wrong passwords for one account, or 30 attempts from one connection. It unlocks by itself. |
 | A payment shows as not confirmed | Giving → Transfers to confirm. For online payments, open the payment and use **Check with Paystack**. |
 | Who changed something? | Parish Admin → **Activity**: payments confirmed or rejected, Paystack keys, bank accounts, members, cancellations. |
