@@ -3,6 +3,8 @@ import { one } from '@/lib/db';
 import { jsonError, requireMember } from '@/lib/auth';
 import { saveUpload, fileUrl } from '@/lib/storage';
 
+import { hit, tooMany } from '@/lib/ratelimit';
+
 export const dynamic = 'force-dynamic';
 
 // kind=logo | hero (home page picture) | song (before prayers) | song-between | song-after (parish prayer song) | audio (human recording for one prayer; returns path only)
@@ -11,6 +13,8 @@ export async function POST(req) {
   const kind = fd.get('kind');
   const { ctx, error } = await requireMember({ roles: kind === 'product-photo' ? ['admin', 'finance', 'shop'] : kind === 'project-photo' ? ['admin', 'priest'] : ['audio', 'post-image', 'pdf', 'hall-photo'].includes(kind) ? ['admin', 'priest'] : ['admin'] });
   if (error) return error;
+  const lim = await hit(`upload:${ctx.user.id}`, 200, 3600);
+  if (!lim.ok) return tooMany(lim.retryAfter, 'Too many uploads');
   const file = fd.get('file');
   if (!file || typeof file === 'string') return jsonError('Choose a file to upload.');
   let rel;

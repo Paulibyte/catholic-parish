@@ -9,7 +9,8 @@ export function LoginForm({ parish, next }) {
     e.preventDefault(); setErr(''); setBusy(true);
     try {
       const r = await api('/api/auth/login', { body: { ...f, parish } });
-      window.location.href = next && next.startsWith('/') && r.next === '/app' ? next : r.next;
+      const safe = typeof next === 'string' && /^\/(app|admin|super)(\/|$|\?)/.test(next); // only our own pages, never //other-site
+      window.location.href = safe && r.next === '/app' ? next : r.next;
     } catch (e) { setErr(e.message); setBusy(false); }
   }
   return (

@@ -3,10 +3,14 @@ import { one } from '@/lib/db';
 import { jsonError, requireMember } from '@/lib/auth';
 import { bookingSettings, hallClash, lagosToday, addDays, SLOTS, EVENT_TYPES, prettyDate, notifyStaff } from '@/lib/bookings';
 
+import { hit, tooMany } from '@/lib/ratelimit';
+
 export const dynamic = 'force-dynamic';
 export async function POST(req) {
   const { ctx, error } = await requireMember();
   if (error) return error;
+  const lim = await hit(`hallreq:${ctx.user.id}`, 10, 86400);
+  if (!lim.ok) return tooMany(lim.retryAfter, 'Too many hall requests today');
   const s = bookingSettings(ctx.parish);
   if (!s.hall_on) return jsonError('Hall booking is not open in the app. Please contact the parish office.');
   const b = await req.json().catch(() => ({}));

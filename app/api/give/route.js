@@ -4,11 +4,15 @@ import { jsonError, requireMember } from '@/lib/auth';
 import { initTx, siteUrl } from '@/lib/paystack';
 import { parishPaystack, newReference, currentPeriod } from '@/lib/giving';
 
+import { hit, tooMany } from '@/lib/ratelimit';
+
 export const dynamic = 'force-dynamic';
 
 export async function POST(req) {
   const { ctx, error } = await requireMember();
   if (error) return error;
+  const lim = await hit(`pay:${ctx.user.id}`, 30, 3600);
+  if (!lim.ok) return tooMany(lim.retryAfter, 'Too many payment attempts');
   const b = await req.json().catch(() => ({}));
   const fund = await one('SELECT * FROM giving_funds WHERE id = $1 AND parish_id = $2 AND active', [Number(b.fund_id) || 0, ctx.parish.id]);
   if (!fund) return jsonError('Choose what you are giving for.');

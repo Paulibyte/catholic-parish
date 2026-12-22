@@ -20,6 +20,7 @@ export default async function SuperLayout({ children }) {
           <Link className="chip" href="/super/hymns">Hymns</Link>
           <Link className="chip" href="/super/notifications">Notifications</Link>
           <Link className="chip" href="/super/app">Android app</Link>
+          <Link className="chip" href="/super/system">System</Link>
         </div>
         {children}
       </div></main>

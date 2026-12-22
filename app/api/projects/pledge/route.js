@@ -5,11 +5,15 @@ import { kickJobs } from '@/lib/jobs';
 import { createNotification } from '@/lib/push';
 import { naira } from '@/lib/giving';
 
+import { hit, tooMany } from '@/lib/ratelimit';
+
 export const dynamic = 'force-dynamic';
 // A member promises an amount, to be paid by a date (one open pledge per project; making a new one replaces it).
 export async function POST(req) {
   const { ctx, error } = await requireMember();
   if (error) return error;
+  const lim = await hit(`pledge:${ctx.user.id}`, 20, 86400);
+  if (!lim.ok) return tooMany(lim.retryAfter, 'Too many pledges today');
   const b = await req.json().catch(() => ({}));
   const p = await one(`SELECT * FROM projects WHERE id = $1 AND parish_id = $2 AND status = 'active' AND allow_pledges`, [Number(b.project_id) || 0, ctx.parish.id]);
   if (!p) return jsonError('This project is not taking pledges.');

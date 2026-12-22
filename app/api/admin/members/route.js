@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { one } from '@/lib/db';
 import { jsonError, requireMember } from '@/lib/auth';
+import { audit } from '@/lib/audit';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,5 +20,6 @@ export async function PATCH(req) {
     [role || null, status || null, society ?? null, userId, ctx.parish.id]
   );
   if (!row) return jsonError('Member not found.', 404);
+  await audit(ctx, 'member.update', { user_id: Number(userId), role, status, society }, req);
   return NextResponse.json(row);
 }

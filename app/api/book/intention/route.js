@@ -4,11 +4,15 @@ import { jsonError, requireMember } from '@/lib/auth';
 import { massesOn, bookingSettings, lagosToday, addDays, prettyDate, prettyTime, notifyUser } from '@/lib/bookings';
 import { startPayment, PayError } from '@/lib/payments';
 
+import { hit, tooMany } from '@/lib/ratelimit';
+
 export const dynamic = 'force-dynamic';
 
 export async function POST(req) {
   const { ctx, error } = await requireMember();
   if (error) return error;
+  const lim = await hit(`pay:${ctx.user.id}`, 30, 3600);
+  if (!lim.ok) return tooMany(lim.retryAfter, 'Too many payment attempts');
   const s = bookingSettings(ctx.parish);
   if (!s.mass_on) return jsonError('Mass intentions are not open in the app. Please book at the parish office.');
   const b = await req.json().catch(() => ({}));

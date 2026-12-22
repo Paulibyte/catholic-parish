@@ -558,3 +558,40 @@ CREATE UNIQUE INDEX IF NOT EXISTS project_pledges_one_open ON project_pledges (p
 
 ALTER TABLE gifts ADD COLUMN IF NOT EXISTS anonymous BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE gifts ADD COLUMN IF NOT EXISTS message   TEXT;   -- a short public message for the honour roll
+
+-- ============ Stage 10: Production hardening ============
+ALTER TABLE users ADD COLUMN IF NOT EXISTS session_version INT NOT NULL DEFAULT 1;  -- bump to sign out every device
+ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+
+-- Counters for rate limits (sign-in attempts, uploads, payments...). Old rows are cleaned by the worker.
+CREATE TABLE IF NOT EXISTS rate_limits (
+  key          TEXT NOT NULL,
+  window_start TIMESTAMPTZ NOT NULL,
+  hits         INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (key, window_start)
+);
+
+-- Who did what: role changes, money confirmations, key changes, cancellations...
+CREATE TABLE IF NOT EXISTS audit_log (
+  id         BIGSERIAL PRIMARY KEY,
+  parish_id  INT REFERENCES parishes(id) ON DELETE CASCADE,
+  user_id    INT REFERENCES users(id) ON DELETE SET NULL,
+  action     TEXT NOT NULL,
+  details    JSONB,
+  ip         TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS audit_log_parish ON audit_log (parish_id, created_at DESC);
+
+-- Errors from phones/browsers, so problems are seen without asking members for screenshots.
+CREATE TABLE IF NOT EXISTS client_errors (
+  id         BIGSERIAL PRIMARY KEY,
+  user_id    INT REFERENCES users(id) ON DELETE SET NULL,
+  url        TEXT,
+  message    TEXT,
+  stack      TEXT,
+  ua         TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS client_errors_time ON client_errors (created_at DESC);

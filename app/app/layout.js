@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { headers } from 'next/headers';
 import { getCurrent, STAFF_ROLES } from '@/lib/auth';
 import TopBar from '@/components/TopBar';
 import BottomNav from '@/components/BottomNav';
@@ -12,8 +13,10 @@ export const dynamic = 'force-dynamic';
 export default async function AppLayout({ children }) {
   const ctx = await getCurrent();
   if (!ctx) redirect('/login');
+  if (ctx.user.must_change_password && headers().get('x-pathname') !== '/app/me/password') redirect('/app/me/password');
   if (!ctx.parish) redirect(ctx.user.is_super_admin ? '/super' : '/');
-  if (ctx.status !== 'active') {
+  if (ctx.status !== 'active') redirect('/pending');
+  if (false) {
     return (
       <main className="center-screen" style={brandStyle(ctx.parish)}>
         <div className="auth card" style={{ textAlign: 'center' }}>

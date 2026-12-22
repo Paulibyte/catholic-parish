@@ -5,10 +5,14 @@ import { jsonError, requireMember } from '@/lib/auth';
 import { hallPaid, prettyDate, prettyTime, massStart } from '@/lib/bookings';
 import { startPayment, PayError } from '@/lib/payments';
 
+import { hit, tooMany } from '@/lib/ratelimit';
+
 export const dynamic = 'force-dynamic';
 export async function POST(req) {
   const { ctx, error } = await requireMember();
   if (error) return error;
+  const lim = await hit(`pay:${ctx.user.id}`, 30, 3600);
+  if (!lim.ok) return tooMany(lim.retryAfter, 'Too many payment attempts');
   const b = await req.json().catch(() => ({}));
   const id = Number(b.id) || 0;
   try {

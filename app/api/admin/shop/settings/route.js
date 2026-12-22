@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { one } from '@/lib/db';
 import { requireMember } from '@/lib/auth';
 
+import { audit } from '@/lib/audit';
+
 export const dynamic = 'force-dynamic';
 // Shop settings: admin and finance (not the shop role, since they include where the money goes).
 export async function PUT(req) {
@@ -17,5 +19,6 @@ export async function PUT(req) {
     unpaid_hours: Math.min(168, Math.max(1, Math.round(Number(b.unpaid_hours) || 24))), account_id: acc?.id || null,
   };
   await one('UPDATE parishes SET shop_settings = $2 WHERE id = $1', [ctx.parish.id, s]);
+  await audit(ctx, 'shop.settings', s, req);
   return NextResponse.json(s);
 }

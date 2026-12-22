@@ -26,5 +26,6 @@ export async function PUT(req) {
 
   vals.push(ctx.parish.id);
   const row = await one(`UPDATE parishes SET ${sets.join(', ')} WHERE id = $${vals.length} RETURNING *`, vals);
+  delete row.paystack_secret_enc; // never send the encrypted Paystack key to the browser
   return NextResponse.json(row);
 }

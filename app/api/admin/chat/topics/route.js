@@ -3,6 +3,8 @@ import { one, q } from '@/lib/db';
 import { jsonError, requireMember } from '@/lib/auth';
 import { TOPIC_MANAGERS } from '@/lib/chat';
 
+import { audit } from '@/lib/audit';
+
 export const dynamic = 'force-dynamic';
 // Priests and the Parish Admin set the topics and who answers each one.
 export async function POST(req) {
@@ -21,5 +23,6 @@ export async function POST(req) {
   if (!t) return jsonError('Not found', 404);
   await q('DELETE FROM chat_topic_handlers WHERE topic_id = $1', [t.id]);
   for (const v of valid) await q('INSERT INTO chat_topic_handlers (topic_id, user_id) VALUES ($1,$2)', [t.id, v.user_id]);
+  await audit(ctx, 'chat.topic_saved', { topic: t.id, name, handlers: valid.map((v) => v.user_id) }, req);
   return NextResponse.json(t);
 }

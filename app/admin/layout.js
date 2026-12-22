@@ -11,7 +11,7 @@ export default async function AdminLayout({ children }) {
   const ctx = await getCurrent();
   if (!ctx?.parish || ctx.status !== 'active' || !STAFF_ROLES.includes(ctx.role)) redirect('/app');
   const tabs = ctx.role === 'admin'
-    ? [['/admin', 'Parish settings'], ['/admin/members', 'Members'], ['/admin/giving', 'Giving'], ['/admin/shop', 'Shop'], ['/admin/projects', 'Projects'], ['/admin/bookings', 'Bookings'], ['/admin/chat', 'Chat'], ['/admin/news', 'News'], ['/admin/reflections', 'Reflections'], ['/admin/readings', 'Readings'], ['/admin/prayers', 'Prayers']]
+    ? [['/admin', 'Parish settings'], ['/admin/members', 'Members'], ['/admin/audit', 'Activity'], ['/admin/giving', 'Giving'], ['/admin/shop', 'Shop'], ['/admin/projects', 'Projects'], ['/admin/bookings', 'Bookings'], ['/admin/chat', 'Chat'], ['/admin/news', 'News'], ['/admin/reflections', 'Reflections'], ['/admin/readings', 'Readings'], ['/admin/prayers', 'Prayers']]
     : ctx.role === 'finance'
       ? [['/admin/giving', 'Giving'], ['/admin/shop', 'Shop'], ['/admin/projects', 'Projects']]
       : ctx.role === 'catechist' || ctx.role === 'shop'

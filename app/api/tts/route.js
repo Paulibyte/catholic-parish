@@ -7,6 +7,7 @@ import crypto from 'node:crypto';
 import { getCurrent, jsonError } from '@/lib/auth';
 import { STORAGE_ROOT } from '@/lib/storage';
 import { VOICE_IDS, ttsEnabled } from '@/lib/voices';
+import { hit, tooMany } from '@/lib/ratelimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,6 +30,11 @@ export async function GET(req) {
   try {
     audio = await fs.readFile(file);
   } catch {
+    // Only new (uncached) audio costs money: cap it per person and for the whole server.
+    const mine = await hit(`tts:${ctx.user.id}`, 150, 3600);
+    if (!mine.ok) return tooMany(mine.retryAfter, 'Too many new voice requests');
+    const all = await hit('tts:server', 3000, 86400);
+    if (!all.ok) return jsonError('Natural voices are resting for today. Your phone voice will be used.', 503);
     const lang = voice.split('-').slice(0, 2).join('-');
     const pct = Math.round((rate - 1) * 100);
     const ssml = `<speak version="1.0" xml:lang="${lang}"><voice name="${voice}"><prosody rate="${pct >= 0 ? '+' : ''}${pct}%">${esc(text)}</prosody></voice></speak>`;

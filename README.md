@@ -58,6 +58,13 @@ Each parish admin can replace the home page picture under **Admin → Parish set
 - Prayer alarms ring at members' times even when the app is closed. Tapping one opens the prayer, plays the parish song, then reads the prayer aloud.
 - **Me → Save prayers for offline** keeps every prayer and the Rosary on the phone. Signing out clears them.
 
+## Running in production (Stage 10)
+See **RUNBOOK.md** for backups, restoring, updates, health checks and common requests (forgotten passwords, lost phones). In short:
+- Backups run nightly from `catholic-worker` into `/var/backups/catholic`; copy them off the server (RUNBOOK, "Off-site copy").
+- **Platform owner → System** shows the worker, backups, disk space and errors from phones; `/api/health` is for uptime monitors.
+- **Parish Admin → Activity** shows who confirmed payments, changed keys, reset passwords and so on.
+- Members can change their password, sign out other devices, or delete their account under **Me**. The Parish Admin resets forgotten passwords under **Members**.
+
 ## Projects & donations (Stage 9)
 - **Admin → Projects → + New project** (Priest or Parish Admin). Add the description, target, target date and photos, then set the status to **Active**. Tick *Notify all parishioners* to announce it once.
 - The active project appears on the home page with a progress bar. Members give online, by transfer or at the office, can add a message or give anonymously, and can **pledge** an amount with a due date. They are reminded a week before and on the due date, and the pledge is marked fulfilled automatically when they have given the full amount.

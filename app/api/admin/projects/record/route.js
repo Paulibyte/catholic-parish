@@ -4,6 +4,8 @@ import { jsonError, requireMember } from '@/lib/auth';
 import { PROJECT_MONEY } from '@/lib/projects';
 import { newReference, markPaid } from '@/lib/giving';
 
+import { audit } from '@/lib/audit';
+
 export const dynamic = 'force-dynamic';
 // Donations received at the office, special collections at Mass, launching/bazaar proceeds...
 export async function POST(req) {
@@ -27,5 +29,6 @@ export async function POST(req) {
     [ctx.parish.id, member?.id || null, `Project: ${p.title}`, kobo, p.id, ['cash', 'pos', 'cheque', 'transfer'].includes(b.method) ? b.method : 'cash', newReference('REC'), name,
       member?.phone || String(b.donor_phone || '').trim().slice(0, 30) || null, String(b.note || '').trim().slice(0, 200) || null, Boolean(b.anonymous), String(b.message || '').trim().slice(0, 140) || null, ctx.user.id]);
   const done = await markPaid(g.id, { by: ctx.user.id, paidAt });
+  await audit(ctx, 'project.donation_recorded', { project: p.id, amount_kobo: kobo, donor: name, receipt: done.receipt_no }, req);
   return NextResponse.json({ id: done.id, receipt_no: done.receipt_no });
 }

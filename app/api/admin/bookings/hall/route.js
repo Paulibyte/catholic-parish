@@ -4,6 +4,8 @@ import { jsonError, requireMember } from '@/lib/auth';
 import { BOOKING_ROLES, hallClash, hallPaid, notifyUser, prettyDate, SLOTS } from '@/lib/bookings';
 import { newReference, markPaid, naira } from '@/lib/giving';
 
+import { audit } from '@/lib/audit';
+
 export const dynamic = 'force-dynamic';
 const ROLES = [...BOOKING_ROLES, 'finance'];
 
@@ -25,6 +27,7 @@ export async function PATCH(req) {
     const status = price === 0 ? 'confirmed' : 'approved';
     const r = await one(`UPDATE hall_bookings SET status = $2, price_kobo = $3, deposit_kobo = $4, admin_note = $5, decided_by = $6, decided_at = now() WHERE id = $1 RETURNING status`,
       [h.id, status, price, deposit, String(b.note || '').trim().slice(0, 400) || null, ctx.user.id]);
+    await audit(ctx, 'hall.approved', { booking: h.id, price_kobo: price, deposit_kobo: deposit }, req);
     await notifyUser(h.parish_id, h.user_id, `Hall booking approved: ${h.hall}`,
       price ? `${when}. Pay ${naira(deposit || price)} in the app to secure the date.` : `${when}. Your date is confirmed.`, '/app/book/mine', `hall-approved:${h.id}`);
     return NextResponse.json(r);
@@ -38,6 +41,7 @@ export async function PATCH(req) {
   if (b.action === 'cancel' && staff && ['requested', 'approved', 'confirmed'].includes(h.status)) {
     const note = String(b.note || '').trim().slice(0, 400) || null;
     const r = await one(`UPDATE hall_bookings SET status = 'cancelled', admin_note = COALESCE($2, admin_note) WHERE id = $1 RETURNING status`, [h.id, note]);
+    await audit(ctx, 'hall.cancelled', { booking: h.id, was: h.status, note }, req);
     await notifyUser(h.parish_id, h.user_id, `Hall booking cancelled: ${h.hall}`, `${when}.${note ? ` ${note}` : ''} Contact the parish office about any refund.`, '/app/book/mine', `hall-cancelled:${h.id}`);
     return NextResponse.json(r);
   }
@@ -50,6 +54,7 @@ export async function PATCH(req) {
       VALUES ($1,$2,$3,$4,'hall',$5,$6,'pending',$7,$8,$9,$10,$11) RETURNING id`,
       [ctx.parish.id, h.user_id, `Hall booking (${h.hall})`, kobo, h.id, ['cash', 'pos', 'cheque', 'transfer'].includes(b.method) ? b.method : 'cash', newReference('REC'), h.contact_name, h.contact_phone, `${h.event_type}, ${prettyDate(h.d)}`, ctx.user.id]);
     const done = await markPaid(g.id, { by: ctx.user.id });
+    await audit(ctx, 'hall.paid_at_office', { booking: h.id, amount_kobo: kobo, receipt: done.receipt_no }, req);
     const now = await one('SELECT status FROM hall_bookings WHERE id = $1', [h.id]);
     return NextResponse.json({ status: now.status, receipt_no: done.receipt_no, paid: await hallPaid(h.id) });
   }

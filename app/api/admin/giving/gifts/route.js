@@ -5,6 +5,8 @@ import { FINANCE_ROLES, markPaid, verifyGift, newReference, naira } from '@/lib/
 import { createNotification } from '@/lib/push';
 import { kickJobs } from '@/lib/jobs';
 
+import { audit } from '@/lib/audit';
+
 export const dynamic = 'force-dynamic';
 
 // Record a payment made at the office (cash, POS, cheque, or a transfer the member did not report).
@@ -31,6 +33,7 @@ export async function POST(req) {
     VALUES ($1,$2,$3,$4,$5,$6,'pending',$7,$8,$9,$10,$11,$12) RETURNING id`,
     [ctx.parish.id, member?.id || null, fund.id, fund.name, kobo, b.method, period, newReference('REC'), donor, member?.phone || String(b.donor_phone || '').trim().slice(0, 30) || null, String(b.note || '').trim().slice(0, 300) || null, ctx.user.id]);
   const done = await markPaid(g.id, { by: ctx.user.id, paidAt });
+  await audit(ctx, 'gift.recorded', { gift_id: done.id, receipt: done.receipt_no, amount_kobo: kobo, method: b.method, fund: fund.name, donor }, req);
   return NextResponse.json({ id: done.id, receipt_no: done.receipt_no });
 }
 
@@ -45,13 +48,14 @@ export async function PATCH(req) {
     try { return NextResponse.json(await verifyGift(g.reference)); } catch (e) { return jsonError(e.message, 502); }
   }
   if (g.status !== 'reported') return jsonError('Only payments awaiting confirmation can be confirmed or rejected.');
-  if (action === 'confirm') return NextResponse.json(await markPaid(g.id, { by: ctx.user.id }));
+  if (action === 'confirm') { const d = await markPaid(g.id, { by: ctx.user.id }); await audit(ctx, 'gift.confirmed', { gift_id: g.id, receipt: d.receipt_no, amount_kobo: Number(g.amount_kobo), donor: g.donor_name }, req); return NextResponse.json(d); }
   if (action === 'reject') {
     const why = String(reason || '').trim().slice(0, 200) || 'We could not find this transfer in the parish account.';
     const r = await one(`UPDATE gifts SET status = 'rejected', reject_reason = $2, confirmed_by = $3 WHERE id = $1 RETURNING *`, [g.id, why, ctx.user.id]);
     if (g.purpose === 'shop') { const { afterShopRejected } = await import('@/lib/shop'); await afterShopRejected(g); }
     else if (g.purpose && g.purpose !== 'project') { const { afterBookingRejected } = await import('@/lib/bookings'); await afterBookingRejected(g); }
     if (g.user_id) await createNotification({ parishId: g.parish_id, userId: g.user_id, topic: 'general', title: `Payment not confirmed: ${naira(g.amount_kobo)}`, body: `${g.fund_name}: ${why} Please contact the parish office.`, url: g.purpose === 'shop' ? `/app/shop/orders/${g.purpose_id}` : g.purpose === 'project' ? `/app/projects/${g.purpose_id}` : g.purpose ? '/app/book/mine' : '/app/give', ref: `gift-rej:${g.id}` }).then(() => kickJobs()).catch(() => {});
+    await audit(ctx, 'gift.rejected', { gift_id: g.id, amount_kobo: Number(g.amount_kobo), reason: why }, req);
     return NextResponse.json(r);
   }
   return jsonError('Unknown action.');

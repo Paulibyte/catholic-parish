@@ -4,10 +4,14 @@ import { one } from '@/lib/db';
 import { jsonError, requireMember } from '@/lib/auth';
 import { startPayment, PayError } from '@/lib/payments';
 
+import { hit, tooMany } from '@/lib/ratelimit';
+
 export const dynamic = 'force-dynamic';
 export async function POST(req) {
   const { ctx, error } = await requireMember();
   if (error) return error;
+  const lim = await hit(`pay:${ctx.user.id}`, 30, 3600);
+  if (!lim.ok) return tooMany(lim.retryAfter, 'Too many payment attempts');
   const b = await req.json().catch(() => ({}));
   const o = await one('SELECT * FROM shop_orders WHERE id = $1 AND user_id = $2 AND parish_id = $3', [Number(b.id) || 0, ctx.user.id, ctx.parish.id]);
   if (!o || o.status !== 'unpaid') return jsonError('This order does not need payment.');

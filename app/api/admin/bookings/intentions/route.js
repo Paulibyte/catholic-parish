@@ -4,6 +4,8 @@ import { jsonError, requireMember } from '@/lib/auth';
 import { BOOKING_ROLES, WEEKDAYS, weekdayOf } from '@/lib/bookings';
 import { newReference, markPaid } from '@/lib/giving';
 
+import { audit } from '@/lib/audit';
+
 export const dynamic = 'force-dynamic';
 const ROLES = [...BOOKING_ROLES, 'finance'];
 
@@ -45,6 +47,7 @@ export async function PATCH(req) {
   if (!m) return jsonError('Not found', 404);
   if (action === 'read' && m.status === 'booked') return NextResponse.json(await one(`UPDATE mass_intentions SET status = 'read' WHERE id = $1 RETURNING status`, [m.id]));
   if (action === 'unread' && m.status === 'read') return NextResponse.json(await one(`UPDATE mass_intentions SET status = 'booked' WHERE id = $1 RETURNING status`, [m.id]));
+  if (action === 'cancel' && m.status !== 'cancelled') await audit(ctx, 'intention.cancelled', { id: m.id, was: m.status, amount_kobo: Number(m.amount_kobo) }, req);
   if (action === 'cancel' && m.status !== 'cancelled') return NextResponse.json(await one(`UPDATE mass_intentions SET status = 'cancelled' WHERE id = $1 RETURNING status`, [m.id]));
   if (action === 'paid' && m.status === 'unpaid') {
     const g = await cashPayment(ctx, m, Number(m.amount_kobo), ['cash', 'pos'].includes(method) ? method : 'cash');

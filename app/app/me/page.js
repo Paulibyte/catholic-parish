@@ -6,6 +6,7 @@ import { listPrayers } from '@/lib/prayers';
 import { VOICES, LATIN_VOICES, ttsEnabled } from '@/lib/voices';
 import PrefsForm from '@/components/PrefsForm';
 import LogoutButton from '@/components/LogoutButton';
+import AccountSecurity from '@/components/AccountSecurity';
 import SwitchParish from '@/components/SwitchParish';
 import { getSetting } from '@/lib/settings';
 import { parishSongs } from '@/lib/songs';
@@ -36,6 +37,7 @@ export default async function Me() {
       <PrefsForm initial={prefs} voices={VOICES} latinVoices={LATIN_VOICES} ttsOn={ttsEnabled()} defaultVoice={ctx.parish.default_voice}
         prayers={prayers.map((p) => ({ key: p.key, title: p.title }))} songs={{ any: Boolean(songs.before || songs.after || songs.between), between: Boolean(songs.between) }} apkAvailable={Boolean(appInfo.apk_path)} />
       {parishes.length > 1 && <SwitchParish parishes={parishes} current={ctx.parish.id} />}
+      <AccountSecurity />
       <div style={{ marginTop: 20 }}><LogoutButton className="btn danger block" /></div>
     </div>
   );

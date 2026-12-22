@@ -5,10 +5,14 @@ import { createOrder, cancelOrder, shopSettings, notifyShopStaff, ShopError } fr
 import { startPayment, PayError } from '@/lib/payments';
 import { one } from '@/lib/db';
 
+import { hit, tooMany } from '@/lib/ratelimit';
+
 export const dynamic = 'force-dynamic';
 export async function POST(req) {
   const { ctx, error } = await requireMember();
   if (error) return error;
+  const lim = await hit(`pay:${ctx.user.id}`, 30, 3600);
+  if (!lim.ok) return tooMany(lim.retryAfter, 'Too many payment attempts');
   if (!shopSettings(ctx.parish).on) return jsonError('The parish shop is closed at the moment.');
   const b = await req.json().catch(() => ({}));
   if (!['paystack', 'transfer', 'office'].includes(b.method)) return jsonError('Choose how you will pay.');

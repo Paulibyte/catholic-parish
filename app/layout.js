@@ -1,5 +1,6 @@
 import './globals.css';
 import SWRegister from '@/components/SWRegister';
+import ErrorReporter from '@/components/ErrorReporter';
 
 export const metadata = {
   title: 'Parish Connect',
@@ -10,5 +11,5 @@ export const metadata = {
 export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#6b1d2a' };
 
 export default function RootLayout({ children }) {
-  return <html lang="en"><body>{children}<SWRegister /></body></html>;
+  return <html lang="en"><body>{children}<SWRegister /><ErrorReporter /></body></html>;
 }

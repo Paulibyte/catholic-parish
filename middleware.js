@@ -8,7 +8,10 @@ export async function middleware(req) {
     url.searchParams.set('next', req.nextUrl.pathname);
     return NextResponse.redirect(url);
   }
-  return NextResponse.next();
+  // Pass the path on so server layouts can make decisions (e.g. forced password change).
+  const h = new Headers(req.headers);
+  h.set('x-pathname', req.nextUrl.pathname);
+  return NextResponse.next({ request: { headers: h } });
 }
 
 export const config = { matcher: ['/app/:path*', '/admin/:path*', '/super/:path*'] };

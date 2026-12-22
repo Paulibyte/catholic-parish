@@ -38,5 +38,8 @@ export async function PUT(req) {
       secret_enc: b.clear ? null : sec ? encrypt(sec) : cur.secret_enc,
     });
   } else return jsonError('Unknown settings section.');
+  const { audit } = await import('@/lib/audit');
+  const { getCurrent } = await import('@/lib/auth');
+  await audit(await getCurrent(), `platform.${b.section}`, b.section === 'paystack' ? { cleared: Boolean(b.clear), secret_changed: Boolean(b.secret_key) } : { section: b.section }, req);
   return NextResponse.json({ ok: true });
 }
