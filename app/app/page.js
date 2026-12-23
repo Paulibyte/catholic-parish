@@ -8,6 +8,7 @@ import { fileUrl } from '@/lib/storage';
 import { getSetting } from '@/lib/settings';
 import { dioceseProfile, initials } from '@/lib/diocese';
 import AlarmPrompt from '@/components/AlarmPrompt';
+import SafeNative from '@/components/SafeNative';
 import InstallApp from '@/components/InstallApp';
 import LitBand from '@/components/LitBand';
 import { one } from '@/lib/db';
@@ -76,7 +77,7 @@ export default async function AppHome() {
         </div>
       </>}
 
-      <AlarmPrompt hasReminders={prefs.reminders.length > 0} />
+      <SafeNative><AlarmPrompt hasReminders={prefs.reminders.length > 0} /></SafeNative>
 
       <div className="grid2" style={{ marginBottom: 4 }}>
         <Link href="/app/bible" className="tile"><div className="i">{'\u{1F4D6}'}</div><div className="n">Holy Bible</div></Link>

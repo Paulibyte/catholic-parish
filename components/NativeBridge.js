@@ -10,15 +10,19 @@ export default function NativeBridge() {
   const router = useRouter();
   useEffect(() => {
     if (!isNativeApp()) return;
-    const ln = window.Capacitor.Plugins.LocalNotifications;
+    const ln = window.Capacitor?.Plugins?.LocalNotifications;
     let handle;
-    ln?.addListener('localNotificationActionPerformed', (e) => {
-      const url = e?.notification?.extra?.url;
-      if (url && url.startsWith('/')) router.push(url);
-    }).then((h) => { handle = h; });
+    try {
+      // Depending on the app build, addListener returns the handle directly or a promise of it: accept both.
+      const r = ln?.addListener('localNotificationActionPerformed', (e) => {
+        const url = e?.notification?.extra?.url;
+        if (url && url.startsWith('/')) router.push(url);
+      });
+      Promise.resolve(r).then((h) => { handle = h; }).catch(() => {});
+    } catch (e) { console.warn('alarm listener', e); }
 
     // Parish notifications through Firebase, when this app build includes it (user agent says " fcm/1").
-    const push = window.Capacitor.Plugins.PushNotifications;
+    const push = window.Capacitor?.Plugins?.PushNotifications;
     const handles = [];
     if (push && navigator.userAgent.includes(' fcm/')) {
       (async () => {
