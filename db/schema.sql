@@ -595,3 +595,6 @@ CREATE TABLE IF NOT EXISTS client_errors (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS client_errors_time ON client_errors (created_at DESC);
+
+-- ============ Parish voices (up to 7 chosen by the Parish Admin) ============
+ALTER TABLE parishes ADD COLUMN IF NOT EXISTS voices TEXT[] NOT NULL DEFAULT '{}';

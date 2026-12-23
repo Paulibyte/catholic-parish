@@ -2,18 +2,19 @@
 import { useState } from 'react';
 import { api } from '../api';
 import HymnSlots from './HymnSlots';
+import VoicePicker from './VoicePicker';
 
 const FIELDS = [['name', 'Parish name'], ['diocese', 'Diocese'], ['address', 'Address'], ['phone', 'Parish office phone'], ['email', 'Parish email'], ['motto', 'Motto or welcome line']];
 
-export default function ParishSettings({ parish, voices, ttsOn, hymns }) {
-  const [f, setF] = useState(parish);
+export default function ParishSettings({ parish, catalogue, chosen, defaultVoice, maxVoices, ttsOn, hymns }) {
+  const [f, setF] = useState({ ...parish, voices: chosen, default_voice: defaultVoice });
   const [msg, setMsg] = useState(''); const [err, setErr] = useState('');
   const flash = (m) => { setErr(''); setMsg(m); setTimeout(() => setMsg(''), 2500); };
 
   async function saveDetails(e) {
     e.preventDefault();
     try {
-      const body = Object.fromEntries([...FIELDS.map(([k]) => k), 'primary_color', 'accent_color', 'default_voice', 'join_requires_approval'].map((k) => [k, f[k]]));
+      const body = Object.fromEntries([...FIELDS.map(([k]) => k), 'primary_color', 'accent_color', 'voices', 'default_voice', 'join_requires_approval'].map((k) => [k, f[k]]));
       await api('/api/admin/parish', { method: 'PUT', body }); flash('Parish details saved.'); setTimeout(() => location.reload(), 600);
     } catch (e) { setErr(e.message); }
   }
@@ -34,10 +35,8 @@ export default function ParishSettings({ parish, voices, ttsOn, hymns }) {
           <div><label>Main colour</label><input type="color" value={f.primary_color} onChange={(e) => setF({ ...f, primary_color: e.target.value })} /></div>
           <div><label>Accent colour</label><input type="color" value={f.accent_color} onChange={(e) => setF({ ...f, accent_color: e.target.value })} /></div>
         </div>
-        <label>Default voice for members</label>
-        <select value={f.default_voice} onChange={(e) => setF({ ...f, default_voice: e.target.value })}>
-          {voices.map((v) => <option key={v.id} value={v.id}>{v.label} &mdash; {v.desc}</option>)}
-        </select>
+        <VoicePicker catalogue={catalogue} chosen={f.voices} setChosen={(v) => setF((x) => ({ ...x, voices: v }))}
+          defaultVoice={f.default_voice} setDefault={(v) => setF((x) => ({ ...x, default_voice: v }))} max={maxVoices} ttsOn={ttsOn} />
         {!ttsOn && <p className="small muted" style={{ marginTop: 6 }}>Natural voices are off on this server until an Azure Speech key is added; members hear the phone&rsquo;s voice meanwhile.</p>}
         <label className="check"><input type="checkbox" checked={f.join_requires_approval} onChange={(e) => setF({ ...f, join_requires_approval: e.target.checked })} /> New members need approval by the parish office</label>
         <button className="btn" style={{ marginTop: 10 }}>Save details</button>
