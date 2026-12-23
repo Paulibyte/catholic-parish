@@ -33,10 +33,17 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
+      # GitHub's Ubuntu machines already have the Android SDK installed (ANDROID_HOME),
+      # so nothing is downloaded here; we only accept its licences so Gradle can add any missing parts.
+      - name: Android SDK
+        run: |
+          echo "Android SDK at: $ANDROID_HOME"
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKM" ] || SDKM="$(ls -d $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | tail -1)"
+          yes | "$SDKM" --licenses > /dev/null || true
 
       - name: Install
-        run: npm ci
+        run: npm ci || (sleep 15 && npm ci)
 
       - name: Prepare Android project
         env:
